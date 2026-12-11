@@ -21,7 +21,9 @@ function theme(a, b, f) {
   for (const k of ['fg', 'nb']) st.setProperty('--' + k, mixc(A[k], B[k], t).join(','));
   for (const k of ['tx', 'mute', 'a2']) st.setProperty('--' + k, `rgb(${mixc(A[k], B[k], t).join(',')})`);
   const m = mixc(tints[a], tints[b], f); st.setProperty('--m', `rgb(${m.join(',')})`); st.setProperty('--mr', m.join(','));
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', `rgb(${mixc(hex(W[a][0]), hex(W[b][0]), f).join(',')})`);
+  const bgc = `rgb(${mixc(hex(W[a][0]), hex(W[b][0]), f).join(',')})`;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bgc);
+  document.documentElement.style.background = bgc; document.body.style.background = bgc;
 }
 // un « monde » par page : son propre dégradé, qui apparaît en fondu pendant le balayage
 const layers = W.map((w) => {

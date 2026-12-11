@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muscu</title>
+<meta name="claude:search" content="Application mobile de suivi de musculation au style sombre et moderne, ardoise, bleu et corail. On balaie l'écran pour passer entre Agenda, Nourriture, Profil et Séance ; la barre du bas suit le geste. Premier squelette de l'app, installable sur iPhone comme une app web.">
+<meta name="theme-color" content="#232c3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Muscu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<div class="app" id="app">
+  <div class="worlds" id="worlds" aria-hidden="true"></div>
+  <div class="bg" aria-hidden="true"><b></b><b></b><b></b></div>
+  <main class="pages" id="pages" tabindex="0" aria-label="Sections de l'app"></main>
+  <nav class="nav" id="nav" aria-hidden="true"><div class="pill" id="pill"></div></nav>
+</div>
+<script type="module" src="js/app.js"></script>
+</body></html>

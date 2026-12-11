@@ -1,0 +1,230 @@
+import { SEANCE } from '../citations.js';
+import { icons } from '../icons.js';
+import { check } from '../ui.js';
+import { store } from '../store.js';
+import { photoCard, openPhotos } from '../photoui.js';
+import { eventsOn, today, esc } from '../days.js';
+import { demo, prise, ERREURS } from '../seance/demos.js';
+import { EXOS, EXO, GROUPES, MATOS } from '../seance/exos.js';
+import { PROGRAMMES } from '../seance/programmes.js';
+import { bestOf, lastOf, fmtKg } from '../seance/coach.js';
+import { body, light, zoom, NOMS } from '../anatomy.js';
+import { startLive, resumeLive } from '../seance/live.js';
+
+const GN = Object.fromEntries(GROUPES);
+const modeles = () => store.get('modeles') || [];
+const setModeles = (m) => { store.set('modeles', m); dispatchEvent(new CustomEvent('muscu:data')); };
+const logs = () => store.get('seances') || [];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const groupsOf = (m) => [...new Set(m.x.map((x) => EXO[x.id]?.g).filter(Boolean))];
+const dureeOf = (m) => Math.round(m.x.reduce((a, x) => a + x.n * (45 + x.rest), 0) / 60 + 12);
+const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+const play = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>';
+const dateCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+// ---------- feuille glissante réutilisable ----------
+let sheetEl;
+function sheet(html, cls = '', keep = false) {
+  if (!sheetEl) {
+    sheetEl = document.createElement('div'); sheetEl.className = 'sheet s-sheet'; sheetEl.hidden = true;
+    sheetEl.innerHTML = '<div class="sheet-bg"></div><div class="sheet-card"></div>';
+    document.getElementById('app').appendChild(sheetEl);
+    sheetEl.querySelector('.sheet-bg').addEventListener('click', closeSheet);
+  }
+  const card = sheetEl.querySelector('.sheet-card'), y = card.scrollTop;
+  card.className = 'sheet-card ' + cls; card.innerHTML = '<div class="grab"></div>' + html; card.scrollTop = keep ? y : 0;
+  card.onclick = null;
+  if (sheetEl.hidden) { sheetEl.hidden = false; requestAnimationFrame(() => sheetEl.classList.add('open')); }
+  return card;
+}
+function closeSheet() { if (!sheetEl) return; sheetEl.classList.remove('open'); setTimeout(() => { sheetEl.hidden = true; }, 380); }
+
+// ---------- catalogue ----------
+let catMode = 'corps', catView = 'face', catMus = '';
+function catalogue(onPick, restoreY = 0) {
+  let g = '', m = '', q = '';
+  const card = sheet(`<div class="kicker">${onPick ? 'Ajouter un exercice' : 'Catalogue'}</div><h1>${EXOS.length} exercices</h1>
+    <div class="seg s-mode"><button data-mode="corps" class="${catMode === 'corps' ? 'on' : ''}">Par muscle</button><button data-mode="liste" class="${catMode === 'liste' ? 'on' : ''}">Liste</button></div>
+    <div id="sCorps" ${catMode === 'corps' ? '' : 'hidden'}><div class="s-anat big-anat" id="sBody"></div>
+      <div class="s-vw"><button data-vw="face" class="${catView === 'face' ? 'on' : ''}">Face</button><button data-vw="dos" class="${catView === 'dos' ? 'on' : ''}">Dos</button></div>
+      <p class="muted" id="sMusT">Touche un muscle : les exercices qui le ciblent s’affichent en dessous.</p><div id="sMusL"></div></div>
+    <div id="sListe" ${catMode === 'liste' ? '' : 'hidden'}>
+    <input class="s-search" type="search" placeholder="Chercher un exercice" aria-label="Chercher">
+    <div class="s-filt" data-f="g"><button data-v="" class="on">Tous</button>${GROUPES.map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="s-filt sm" data-f="m"><button data-v="" class="on">Tout matériel</button>${Object.entries(MATOS).map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="s-list" id="sList"></div></div>`, 'tall');
+  const list = card.querySelector('#sList');
+  const row = (e) => `<button class="s-exo" data-exo="${e.id}"><span><b>${esc(e.n)}</b><small>${GN[e.g]} · ${MATOS[e.m]}</small></span>${onPick ? `<i class="s-add">${plus}</i>` : arrow}</button>`;
+  const drawBody = () => {
+    const box = card.querySelector('#sBody'); box.innerHTML = body(catView); const svg = box.querySelector('svg');
+    const same = (k) => (k === 'triceps_f' ? ['triceps', 'triceps_f'] : k === 'triceps' ? ['triceps', 'triceps_f'] : k === 'mollet_f' ? ['mollets', 'mollet_f'] : k === 'mollets' ? ['mollets', 'mollet_f'] : [k]);
+    if (catMus) light(svg, same(catMus), []);
+    const L = catMus ? EXOS.filter((e) => e.p.some((k) => same(catMus).includes(k))) : [];
+    const L2 = catMus ? EXOS.filter((e) => !L.includes(e) && e.s.some((k) => same(catMus).includes(k))).slice(0, 8) : [];
+    card.querySelector('#sMusT').innerHTML = catMus ? `<b class="s-mt">${NOMS[catMus]}</b> · ${L.length} exercice${L.length > 1 ? 's' : ''} ciblé${L.length > 1 ? 's' : ''}` : 'Touche un muscle : les exercices qui le ciblent s’affichent en dessous.';
+    card.querySelector('#sMusL').innerHTML = L.map(row).join('') + (L2.length ? `<p class="muted" style="margin-top:14px">Le travaillent aussi</p>${L2.map(row).join('')}` : '');
+    svg.addEventListener('click', (ev) => { const z = ev.target.closest('.m'); if (!z) return; ev.stopPropagation(); catMus = z.dataset.m; drawBody();
+      setTimeout(() => card.querySelector('#sMusT').scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); });
+  };
+  drawBody();
+  if (restoreY) requestAnimationFrame(() => { card.scrollTop = restoreY; });
+  const draw = () => {
+    const r = EXOS.filter((e) => (!g || e.g === g) && (!m || e.m === m) && (!q || norm(e.n).includes(norm(q))));
+    list.innerHTML = r.length ? r.map(row).join('')
+      : '<p class="muted">Aucun exercice ne correspond.</p>';
+  };
+  card.querySelector('.s-search').addEventListener('input', (e) => { q = e.target.value; draw(); });
+  card.onclick = (e) => {
+    const md = e.target.closest('[data-mode]');
+    if (md) { catMode = md.dataset.mode; card.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b === md)); card.querySelector('#sCorps').hidden = catMode !== 'corps'; card.querySelector('#sListe').hidden = catMode !== 'liste'; return; }
+    const vw = e.target.closest('[data-vw]');
+    if (vw) { catView = vw.dataset.vw; catMus = ''; card.querySelectorAll('[data-vw]').forEach((b) => b.classList.toggle('on', b === vw)); drawBody(); return; }
+    const f = e.target.closest('.s-filt button');
+    if (f) { const box = f.parentElement; box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === f)); if (box.dataset.f === 'g') g = f.dataset.v; else m = f.dataset.v; draw(); return; }
+    const x = e.target.closest('[data-exo]'); if (!x) return;
+    if (onPick && e.target.closest('.s-add')) { onPick(x.dataset.exo); return; }
+    const y = card.scrollTop; fiche(x.dataset.exo, () => catalogue(onPick, y), onPick);
+  };
+  draw();
+}
+
+// ---------- fiche exercice : corps qui s'allume ----------
+function fiche(id, back, onPick) {
+  const e = EXO[id], L = logs(), best = bestOf(L, id), last = lastOf(L, id);
+  const backView = ['dos', 'ischios', 'fessiers', 'mollets'].includes(e.g) || e.p.some((k) => ['triceps', 'dorsal', 'fessiers', 'ischios', 'mollets', 'delt_post', 'lombaires', 'trap_bas'].includes(k));
+  const view = backView ? 'dos' : 'face', dm = demo(e);
+  const hist = L.map((s) => ({ t: s.t, x: s.exos.find((x) => x.id === id) })).filter((s) => s.x && s.x.sets.some((z) => z.ok && !z.wu))
+    .map((s) => ({ t: s.t, kg: Math.max(...s.x.sets.filter((z) => z.ok && !z.wu).map((z) => z.kg)) })).slice(-10);
+  const card = sheet(`<button class="s-back" data-back>${arrow} Retour</button><div class="kicker">${GN[e.g]} · ${MATOS[e.m]}</div><h1>${esc(e.n)}</h1>
+    <div class="s-anat">${body(view)}</div>
+    <div class="s-mus">${[...new Set(e.p.map((k) => NOMS[k]))].map((t) => `<span class="mchip p">${t}</span>`).join('')}${[...new Set(e.s.map((k) => NOMS[k]))].map((t) => `<span class="mchip s">${t}</span>`).join('')}</div>
+    <h2 class="s-h2">Le mouvement</h2>${dm.html}
+    ${prise(e) ? `<div class="card s-grip"><small>Les mains</small><p>${prise(e)}</p></div>` : ''}
+    <div class="card s-tips"><small>Les clés</small>${e.c.map((c) => `<p>${esc(c)}</p>`).join('')}${e.m === 'H' ? '<p>La charge affichée est celle d’un seul haltère.</p>' : ''}</div>
+    <div class="card s-err"><small>À éviter</small>${(ERREURS[dm.k] || []).map((c) => `<p>${c}</p>`).join('')}</div>
+    <div class="s-duo"><div class="card"><small>Record</small><b>${best ? `${fmtKg(best.kg)} kg × ${best.reps}` : '–'}</b></div><div class="card"><small>Dernière fois</small><b>${last ? `${fmtKg(Math.max(...last.sets.map((s) => s.kg)))} kg` : '–'}</b></div></div>
+    ${hist.length > 1 ? `<div class="card"><small class="muted">Charge max par séance</small>${spark(hist.map((h) => h.kg))}</div>` : ''}
+    ${onPick ? `<button class="big on" data-pick>${plus} Ajouter à la séance</button>` : ''}`, 'tall');
+  const svg = card.querySelector('.anat');
+  light(svg, e.p, e.s); setTimeout(() => zoom(svg, e.p), 350);
+  card.onclick = (ev) => { if (ev.target.closest('[data-back]')) back(); if (ev.target.closest('[data-pick]')) onPick(id); };
+}
+function spark(v) {
+  const W = 300, H = 70, mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;
+  const pts = v.map((y, i) => [10 + i * (W - 20) / (v.length - 1), H - 10 - (y - mn) / r * (H - 20)]);
+  return `<svg class="s-spark" viewBox="0 0 ${W} ${H}"><path d="${pts.map((p, i) => (i ? 'L' : 'M') + p.map((n) => n.toFixed(1)).join(',')).join('')}"/>${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</svg>`;
+}
+
+// ---------- programmes prêts ----------
+function programmes() {
+  const card = sheet(`<div class="kicker">Programmes prêts</div><h1>Choisis ton rythme</h1>
+    <p class="muted">Chaque séance inclut l'échauffement, les séries et le retour au calme. Tu pourras tout modifier ensuite.</p>
+    ${PROGRAMMES.map((p) => `<div class="card s-prog"><h2>${p.n}</h2><p class="muted">${p.d}</p>
+      <div class="s-progs">${p.s.map((s) => `<span>${esc(s.t)}<small>${s.x.length} exos · ${dureeOf({ x: s.x.map(([id, n, r, rest]) => ({ id, n, r, rest })) })} min</small></span>`).join('')}</div>
+      <button class="big on" data-prog="${p.id}">${plus} Ajouter à mes séances</button></div>`).join('')}`, 'tall');
+  card.onclick = (e) => {
+    const b = e.target.closest('[data-prog]'); if (!b) return;
+    const p = PROGRAMMES.find((x) => x.id === b.dataset.prog), have = modeles();
+    const add = p.s.filter((s) => !have.some((h) => h.t === s.t)).map((s) => ({ id: uid(), t: s.t, prog: p.id, x: s.x.map(([id, n, r, rest]) => ({ id, n, r, rest })) }));
+    setModeles([...have, ...add]); closeSheet();
+  };
+}
+
+// ---------- créer / modifier une séance ----------
+const REPS = [5, 6, 8, 10, 12, 15, 20], SERIES = [2, 3, 4, 5], REPOS = [45, 60, 90, 120, 150, 180];
+function editeur(m0) {
+  const m = m0 ? JSON.parse(JSON.stringify(m0)) : { id: uid(), t: '', x: [] };
+  const NOMSUG = ['Pecs triceps', 'Dos biceps', 'Jambes', 'Épaules', 'Bras', 'Haut du corps', 'Bas du corps', 'Full body'];
+  let first = true, toEnd = false;
+  const draw = () => {
+    const card = sheet(`<div class="kicker">${m0 ? 'Modifier' : 'Nouvelle séance'}</div>
+      <input class="s-title" maxlength="40" placeholder="Nom de la séance" value="${esc(m.t)}" aria-label="Nom de la séance">
+      <div class="s-filt sm">${NOMSUG.map((n) => `<button data-nom="${n}">${n}</button>`).join('')}</div>
+      <div class="s-ed">${m.x.map((x, i) => { const e = EXO[x.id]; return `<div class="card s-row${x.ss ? ' ss' : ''}"><div class="ag-row"><b>${esc(e.n)}</b><button class="s-x" data-del="${i}" aria-label="Retirer">×</button></div>
+        <div class="s-steps">${stepper('Séries', x.n, i, 'n')}${stepper('Reps', x.r, i, 'r')}${stepper('Repos', x.rest + ' s', i, 'rest')}</div>
+        ${i < m.x.length - 1 ? `<button class="s-ss ${x.ss ? 'on' : ''}" data-ss="${i}">${x.ss ? 'Superset avec le suivant' : 'Enchaîner avec le suivant (superset)'}</button>` : ''}</div>`; }).join('')}</div>
+      <button class="big" data-addx>${plus} Ajouter un exercice</button>
+      <button class="big on" data-save ${m.x.length ? '' : 'disabled'}>${check} Enregistrer la séance</button>
+      ${m0 ? '<button class="s-del" data-delm>Supprimer cette séance</button>' : ''}`, 'tall', !first && !toEnd);
+    if (toEnd) { const r = card.querySelectorAll('.s-row'); r[r.length - 1]?.scrollIntoView({ block: 'center' }); }
+    first = false; toEnd = false;
+    card.querySelector('.s-title').addEventListener('input', (e) => { m.t = e.target.value; });
+    card.onclick = (e) => {
+      const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+      if (d.nom) { m.t = d.nom; card.querySelector('.s-title').value = m.t; }
+      if (d.del) { m.x.splice(+d.del, 1); draw(); }
+      if (d.ss) { m.x[+d.ss].ss = !m.x[+d.ss].ss; draw(); }
+      if (d.st) { const x = m.x[+d.i], k = d.st, L = k === 'n' ? SERIES : k === 'r' ? REPS : REPOS; const j = L.indexOf(x[k]); x[k] = L[Math.max(0, Math.min(L.length - 1, (j < 0 ? 0 : j) + (+d.dir)))]; draw(); }
+      if (d.addx !== undefined) catalogue((id) => { m.x.push({ id, n: 3, r: 10, rest: 90 }); toEnd = true; draw(); });
+      if (d.save !== undefined) { if (!m.t.trim()) m.t = groupsOf(m).map((g) => GN[g]).join(' ') || 'Ma séance'; const all = modeles().filter((x) => x.id !== m.id); setModeles([...all, m]); closeSheet(); }
+      if (d.delm !== undefined) { setModeles(modeles().filter((x) => x.id !== m.id)); closeSheet(); }
+    };
+  };
+  draw();
+}
+const stepper = (lab, v, i, k) => `<div class="s-step"><small>${lab}</small><div><button data-st="${k}" data-i="${i}" data-dir="-1">−</button><b>${v}</b><button data-st="${k}" data-i="${i}" data-dir="1">+</button></div></div>`;
+
+// ---------- aperçu d'une séance type ----------
+function apercu(m) {
+  const card = sheet(`<div class="kicker">Séance type</div><h1>${esc(m.t)}</h1>
+    <p class="muted">${m.x.length} exercices · environ ${dureeOf(m)} min, échauffement et étirements compris</p>
+    <div class="s-ed">${m.x.map((x) => `<button class="card s-li" data-exo="${x.id}"><span><b>${esc(EXO[x.id].n)}</b><small>${x.n} × ${x.r} · repos ${x.rest} s${x.ss ? ' · superset' : ''}</small></span>${arrow}</button>`).join('')}</div>
+    <button class="big on" data-go>${play} C'est parti</button><button class="big" data-edit>Modifier</button>`, 'tall');
+  card.onclick = (e) => {
+    if (e.target.closest('[data-go]')) { closeSheet(); startLive(m); }
+    if (e.target.closest('[data-edit]')) editeur(m);
+    const x = e.target.closest('[data-exo]'); if (x) fiche(x.dataset.exo, () => apercu(m));
+  };
+}
+function choisir() {
+  const ms = modeles();
+  if (!ms.length) return programmes();
+  const card = sheet(`<div class="kicker">Quelle séance ?</div><h1>On fait quoi aujourd'hui ?</h1>
+    ${ms.map((m) => `<button class="card s-li" data-m="${m.id}"><span><b>${esc(m.t)}</b><small>${m.x.length} exos · ${dureeOf(m)} min</small></span>${play}</button>`).join('')}`);
+  card.onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) { closeSheet(); startLive(ms.find((m) => m.id === b.dataset.m)); } };
+}
+function historique(L) {
+  sheet(`<div class="kicker">Historique</div><h1>Tes séances</h1>${L.slice().reverse().map((s) => `<div class="card s-hist"><div class="ag-row"><b>${esc(s.titre)}</b>${s.note ? `<span class="pill-note lv-${s.note >= 7 ? 'bonne' : s.note >= 4 ? 'moyenne' : 'basse'}">${s.note}/10</span>` : ''}</div>
+    <small class="muted">${dateCourte(s.t)} · ${s.duree} min · ${Math.round(s.tonnage).toLocaleString('fr-FR')} kg soulevés</small>
+    ${s.exos.map((x) => `<p>${esc(EXO[x.id]?.n || x.id)} <span class="muted">${x.sets.filter((z) => z.ok && !z.wu).map((z) => `${fmtKg(z.kg)}×${z.reps}`).join('  ')}</span></p>`).join('')}
+    ${s.com ? `<p class="quote-last">« ${esc(s.com)} »</p>` : ''}</div>`).join('')}`, 'tall');
+}
+
+export default {
+  id: 'seance', label: 'Séance', icon: icons.seance, world: ['#6B1C22', '#4a1217', '#FFB3A1'],
+  quoteZone: [52, 68],
+  quotes: SEANCE,
+  render(el) {
+    const draw = () => {
+      const ms = modeles(), L = logs(), ev = eventsOn(today()).find((e) => e.type === 'seance');
+      const match = ev && ms.find((m) => norm(m.t) === norm(ev.t)) || null;
+      const doneToday = L.some((s) => new Date(s.t).toDateString() === new Date().toDateString());
+      const recs = Object.values(L.reduce((a, s) => { s.exos.forEach((x) => { const b = bestOf(L, x.id); if (b) a[x.id] = { id: x.id, ...b }; }); return a; }, {})).sort((a, b) => b.date - a.date).slice(0, 4);
+      el.innerHTML = `<div class="kicker">Séance</div><h1>${doneToday ? 'Séance faite. Respect.' : 'Prêt à t’entraîner ?'}</h1>
+        <div class="card s-hero"><div class="kicker">${ev ? `Aujourd'hui · ${esc(ev.h)}` : 'Aujourd’hui'}</div><h2>${ev ? esc(ev.t || 'Séance') : doneToday ? 'Repos bien mérité' : 'Rien de prévu, mais rien ne t’arrête'}</h2>
+          <button class="big on" id="sGo">${play} ${match ? 'Lancer ' + esc(match.t) : 'Lancer une séance'}</button></div>
+        <div class="ag-row" style="margin:6px 0 10px"><h2>Mes séances</h2><button class="chip add" id="sNew">${plus} Créer</button></div>
+        ${ms.length ? `<div class="s-cards">${ms.map((m) => `<button class="card s-mcard" data-m="${m.id}"><b>${esc(m.t)}</b><small>${m.x.length} exos · ${dureeOf(m)} min</small>
+          <div class="s-gs">${groupsOf(m).slice(0, 4).map((g) => `<i>${GN[g]}</i>`).join('')}</div></button>`).join('')}</div>`
+          : `<button class="card s-empty" id="sProg2"><b>Pas encore de séance type</b><p class="muted">Pars d'un programme prêt (Full body, Haut / Bas, Push Pull Legs) ou crée la tienne.</p></button>`}
+        <div class="s-duo"><button class="card s-tool" id="sCat">${icons.muscle}<b>Catalogue</b><small>${EXOS.length} exercices</small></button>
+          <button class="card s-tool" id="sProg">${icons.annee}<b>Programmes</b><small>Prêts à lancer</small></button></div>
+        ${recs.length ? `<div class="card"><h2>Derniers records</h2>${recs.map((r) => `<div class="s-rec"><span>${esc(EXO[r.id]?.n || r.id)}</span><b>${fmtKg(r.kg)} kg × ${r.reps}</b></div>`).join('')}</div>` : ''}
+        ${L.length ? `<button class="card s-li" id="sHist"><span><b>Historique</b><small>${L.length} séance${L.length > 1 ? 's' : ''} · dernière ${dateCourte(L[L.length - 1].t)}</small></span>${arrow}</button>` : ''}
+        <button type="button" class="card ph-cta" id="sPhotos"></button>`;
+      const c = el.querySelector('#sPhotos'), refresh = () => photoCard(c);
+      c.addEventListener('click', () => openPhotos(refresh)); refresh();
+      el.querySelector('#sGo').onclick = () => (match ? startLive(match) : choisir());
+      el.querySelector('#sNew').onclick = () => editeur();
+      el.querySelector('#sCat').onclick = () => catalogue();
+      el.querySelector('#sProg').onclick = programmes;
+      const p2 = el.querySelector('#sProg2'); if (p2) p2.onclick = programmes;
+      const h = el.querySelector('#sHist'); if (h) h.onclick = () => historique(L);
+      el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => apercu(ms.find((m) => m.id === b.dataset.m)); });
+    };
+    draw(); addEventListener('muscu:data', draw);
+    resumeLive();
+  },
+};

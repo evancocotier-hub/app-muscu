@@ -824,6 +824,7 @@ button.card:active{transform:scale(.985)}
 
 /* plus de rebond ni de tirer-pour-recharger : le document lui-même ne défile jamais */
 body{position:fixed;inset:0}
+.nav.click{pointer-events:auto}.nav.click .tab{cursor:pointer}.nav.click .tab:hover{color:var(--tx)}
 /* Fenêtre des rappels */
 .rp .coach-card{max-height:calc(100% - var(--top, 0px) - 20px);overflow-y:auto}
 .rp-head{display:flex;align-items:center;gap:12px}.rp-head .coach-ic{margin:0}.rp-head h2{margin:2px 0 0}

@@ -155,6 +155,11 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
   }, { passive: false });
 }
 
+// Sur ordinateur (lien de test) : la barre du bas devient cliquable, en plus du glisser et des flèches
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  nav.classList.add('click');
+  tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+}
 // Sur ordinateur : flèches du clavier et cliquer-glisser
 addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') go(cur + 1);

@@ -4,7 +4,7 @@ import { store } from './store.js';
 import { eventsOn, key, today, addDays, poidsActuel, profil, setProfil } from './days.js';
 
 // Adresse du serveur Cloudflare (à remplir une fois le Worker créé)
-export const SERVEUR = '';
+export const SERVEUR = 'https://muscu-rappels.evancocotier.workers.dev';
 
 const ID = 'muscu.pushid', SIG = 'muscu.pushsig';
 const uid = () => {

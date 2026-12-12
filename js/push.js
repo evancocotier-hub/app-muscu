@@ -1,5 +1,5 @@
 // Rappels (notifications push). L'iPhone ne sait pas programmer une notif tout seul :
-// l'app envoie son agenda, l'eau et la créatine au petit serveur AUDAX, qui décide quand prévenir.
+// l'app envoie son agenda, l'eau et la créatine au petit serveur Binôme, qui décide quand prévenir.
 import { store } from './store.js';
 import { eventsOn, key, today, addDays, poidsActuel, profil, setProfil } from './days.js';
 

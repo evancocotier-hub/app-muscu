@@ -837,3 +837,16 @@ body{position:fixed;inset:0}
 .rp .rp-foot{font-size:12.5px;color:var(--mute);opacity:1}
 .rp .rp-info{font-weight:700;color:var(--a2);opacity:1}
 .rp .big{margin-top:16px}.rp-cut,.rp-close{width:100%}
+
+/* ---------- Écran de lancement Binôme ---------- */
+.splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 38%,#1f3350,#0a1320 72%);color:#C8CED8;font-family:Manrope,system-ui,sans-serif;transition:opacity .55s ease,transform .55s ease}
+.splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.sp-in{display:grid;justify-items:center;text-align:center;padding:24px}
+.sp-ico{width:96px;height:96px;margin-bottom:22px;opacity:0;transform:scale(.8);animation:spPop .7s cubic-bezier(.2,.9,.3,1.2) .1s forwards}
+.sp-ico svg{width:100%;height:100%}
+.sp-wm{font-size:46px;font-weight:800;letter-spacing:-.02em;line-height:1;background:linear-gradient(#FFFFFF,#C8CED8 55%,#8C95A3);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;opacity:0;animation:spUp .7s ease .45s forwards}
+.sp-slo{margin:22px 0 0;font-size:22px;font-weight:600;color:#F2F5F9;opacity:0;animation:spUp .7s ease 1.05s forwards}
+.sp-sig{margin:8px 0 0;font-size:13px;font-weight:500;letter-spacing:.04em;color:#8C95A3;opacity:0;animation:spUp .7s ease 1.45s forwards}
+@keyframes spPop{to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.sp-ico,.sp-wm,.sp-slo,.sp-sig{animation:none;opacity:1;transform:none}}

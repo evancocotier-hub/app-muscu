@@ -5,6 +5,7 @@ import { store } from '../store.js';
 import { addDays, key, today, esc } from '../days.js';
 import { eauObj, eauDu, L, somm, nuit, hmin, SOBJ } from '../sante-data.js';
 import { EXO, GROUPES } from '../seance/exos.js';
+import { EAU, tirer } from '../messages.js';
 const GN = Object.fromEntries(GROUPES);
 // Récupération : un groupe travaillé il y a moins de 48 h (72 h pour les jambes) n'est pas encore prêt
 function recup() {
@@ -48,17 +49,43 @@ export default {
         <div class="mbar"><span style="width:${Math.min(100, ml / obj * 100)}%;background:linear-gradient(90deg,#3a8dff,#7fd8ff)"></span></div>
         <div class="w-btns"><span data-eau="250">+ 25 cl</span><span data-eau="500">+ 50 cl</span><span data-eau="1000">+ 1 L</span><span data-eau="-250" class="minus" aria-label="Retirer 25 cl">−</span></div>`;
     }
-    const BLAGUES = ['Garde-en un peu pour le Ricard de ce soir.', 'T’es fada, qu’est-ce qui t’arrive ?', 'Tu comptes remplir la piscine ?', 'Les toilettes vont te connaître par cœur.', 'À ce stade, tu es un chameau.'];
+    // phrase selon la situation : retrait, objectif franchi, déjà dépassé (vanne de plus en plus lourde), gros ajout, premier verre
+    function phrase(ml, before, now, obj, retry) {
+      if (ml < 0) return tirer('eau.moins', EAU.moins);
+      if (before < obj && now >= obj) return tirer('eau.atteint', EAU.atteint);
+      if (before >= obj) {
+        // palier selon le nombre d'ajouts au-delà de l'objectif aujourd'hui : 1-2 tranquille, 3-4 moyen, ensuite moyen + lourd mélangés
+        const k = 'muscu.eauOver', d = key(today()); let o; try { o = JSON.parse(localStorage.getItem(k)) || {}; } catch { o = {}; }
+        const n = retry ? o.n : o.d === d ? o.n + 1 : 1; if (!retry) localStorage.setItem(k, JSON.stringify({ d, n }));
+        if (n <= 2) return tirer('eau.dep1', EAU.depasse[0]);
+        if (n <= 4) return tirer('eau.dep2', EAU.depasse[1]);
+        return tirer('eau.dep3', [...EAU.depasse[1], ...EAU.depasse[2]]);
+      }
+      if (ml >= 1000) return tirer('eau.gros', EAU.gros);
+      if (!before) return tirer('eau.premier', EAU.premier);
+      return '';
+    }
     function addEau(ml) {
       const e = { ...(store.get('eau') || {}) }, k = key(today()), before = e[k] || 0, obj = eauObj();
       e[k] = Math.max(0, before + ml); if (!e[k]) delete e[k]; store.set('eau', e);
       const now = e[k] || 0;
       notify(); water(before <= obj && now > obj);
-      if (before < obj && now >= obj) toast('Bien hydraté, bien récupéré. Vanvan Water approuve.');
-      else if (before >= obj && now > before) toast(BLAGUES[Math.floor(Math.random() * BLAGUES.length)]);
+      if (now !== before) {
+        // jamais une phrase vue parmi les 10 dernières, toutes catégories confondues
+        const rk = 'muscu.eauRecent'; let r; try { r = JSON.parse(localStorage.getItem(rk)) || []; } catch { r = []; }
+        let m = phrase(ml, before, now, obj); for (let i = 0; m && r.includes(m) && i < 12; i++) m = phrase(ml, before, now, obj, true);
+        if (m) { toast(m); localStorage.setItem(rk, JSON.stringify([m, ...r.filter((x) => x !== m)].slice(0, 10))); }
+      }
       if ($('hSheet').classList.contains('open') && $('hSheetCard').dataset.v === 'eau') eauSheet();
     }
-    const toast = (m) => { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = document.createElement('div'); d.className = 'toast t-water'; d.textContent = m; document.getElementById('app').appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3100); };
+    // en retard : après 16 h, sous la moitié de l'objectif, une fois par jour quand on ouvre Santé
+    function retard() {
+      const h = new Date().getHours(), k = 'muscu.eauRetard', d = key(today());
+      if (h < 16 || eauDu(today()) >= eauObj() / 2 || localStorage.getItem(k) === d) return;
+      localStorage.setItem(k, d); toast(tirer('eau.retard', EAU.retard));
+    }
+    new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) setTimeout(retard, 600); }, { threshold: 0.6 }).observe($('hWater'));
+    const toast = (m) => { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = document.createElement('div'); d.className = 'toast t-water'; d.textContent = m; document.getElementById('app').appendChild(d); setTimeout(() => d.classList.add('out'), 3600); setTimeout(() => d.remove(), 4100); };
     $('hWater').addEventListener('click', (e) => {
       const b = e.target.closest('[data-eau]'); if (b) { e.stopPropagation(); addEau(+b.dataset.eau); return; }
       eauSheet();

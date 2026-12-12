@@ -9,6 +9,7 @@ const dailyQuote = () => {
 import { soon, check, wheel, initWheels, chips, initChips, coach } from '../ui.js';
 import { store } from '../store.js';
 import { onboarding } from '../onboarding.js';
+import { rappels } from '../rappels.js';
 import { eventsOn, addDays, JOURS, MOIS, esc, profil, pesees, addPesee, delPesee, poidsActuel, progression, kg, parse, streak, plan, planPoints, setPlan, setProfil } from '../days.js';
 import { msg, AVANT, PENDANT, APRES } from '../messages.js';
 import { eauObj, eauDu, L, nuit, hmin, SOBJ } from '../sante-data.js';
@@ -242,6 +243,7 @@ export default {
     function menu() {
       const m = document.createElement('div'); m.className = 'pmenu';
       const items = [['profil', 'Mon profil', 'Prénom, taille, objectif, rythme'], ['plan', 'Mon plan de poids', 'Ton gain mois par mois'],
+        ['rappels', 'Mes rappels', 'Séance, eau, créatine'],
         ['save', 'Sauvegarder mes données', 'Une copie à garder en lieu sûr'], ['restore', 'Restaurer une sauvegarde', 'Récupérer tes données'],
         ['reset', 'Tout effacer', 'Repartir de zéro']];
       m.innerHTML = `<div class="pmenu-bg"></div><div class="pmenu-card" role="menu">${items.map(([k, l, d]) => `<button type="button" role="menuitem" data-m="${k}" class="${k === 'reset' ? 'danger' : ''}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
@@ -252,6 +254,7 @@ export default {
         const k = b.dataset.m;
         if (k === 'profil') onboarding({ edit: true });
         if (k === 'plan') { sheet(); draft = null; planEditor(); }
+        if (k === 'rappels') rappels();
         if (k === 'save') exporter();
         if (k === 'restore') restaurer();
         if (k === 'reset') resetAsk();

@@ -824,3 +824,15 @@ button.card:active{transform:scale(.985)}
 
 /* plus de rebond ni de tirer-pour-recharger : le document lui-même ne défile jamais */
 body{position:fixed;inset:0}
+/* Fenêtre des rappels */
+.rp .coach-card{max-height:calc(100% - var(--top, 0px) - 20px);overflow-y:auto}
+.rp-head{display:flex;align-items:center;gap:12px}.rp-head .coach-ic{margin:0}.rp-head h2{margin:2px 0 0}
+.rp-ic.on{background:rgba(90,200,140,.16);color:var(--bonne)}
+.rp-st{font-size:14.5px}
+.rp-list{margin:16px 0 4px;display:flex;flex-direction:column;gap:4px}
+.rp-row{align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.rp-row i{margin-top:2px}.rp-row span{display:flex;flex-direction:column;gap:3px}.rp-row b{font-size:15.5px}
+.rp-row small{font-weight:500;font-size:13px;color:var(--mute);line-height:1.4}
+.rp .rp-foot{font-size:12.5px;color:var(--mute);opacity:1}
+.rp .rp-info{font-weight:700;color:var(--a2);opacity:1}
+.rp .big{margin-top:16px}.rp-cut,.rp-close{width:100%}

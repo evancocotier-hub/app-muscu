@@ -1,0 +1,66 @@
+{
+  "_lisezmoi": "Les phrases des rappels AUDAX. Le serveur les relit toutes les heures. Variables : {prenom}, {t} nom de la séance, {h} heure prévue, {bu} eau bue, {obj} objectif d'eau, {reste} ce qu'il reste à boire.",
+  "test": {
+    "titres": ["Test réussi", "Ça marche"],
+    "textes": [
+      "Si tu lis ça, les rappels marchent. Va boire un verre d'eau pour fêter ça.",
+      "Connexion établie. À partir de maintenant, tu n'as plus d'excuse."
+    ]
+  },
+  "seance": {
+    "titres": ["{t} vers {h}", "Séance vers {h}", "Ce soir, on soulève"],
+    "textes": [
+      "Mange un vrai truc maintenant. Trois Pringles et un Monster, ça ne compte pas comme un repas.",
+      "Dans 3 h environ. Ton canapé va pleurer, laisse-le pleurer.",
+      "Vers {h} tu soulèves de la fonte. D'ici là, tu soulèves une assiette de pâtes.",
+      "La barre t'attend vers {h}. Elle n'a pas de vie sociale, elle sera là.",
+      "Les excuses, on les laisse à ceux qui font que du vélo elliptique.",
+      "Prépare ton sac maintenant, sinon tu vas encore oublier ta serviette et finir comme un sauvage.",
+      "Le pump de ce soir se prépare dès maintenant : un repas, de l'eau, et tu lâches TikTok.",
+      "Ce soir, on ne négocie pas avec la flemme. Elle perd à chaque fois.",
+      "Le miroir de la salle commence à se faire des films sur toi. Ne le fais pas attendre.",
+      "T'as mis {h} dans l'agenda. Ce sera peut-être {h} et quart, on ne juge pas, mais tu y vas.",
+      "Le toi de cet été te regarde. Ne le déçois pas.",
+      "Mange maintenant, digère tranquille, et vers {h} tu casses tout."
+    ]
+  },
+  "eau": {
+    "titres": ["Ta gourde s'ennuie", "Vanvan Water en PLS", "Point hydratation"],
+    "textes": [
+      "{bu} depuis ce matin. Même une plante d'appartement s'en sort mieux que toi.",
+      "Il est 16 h et t'es à {bu}. Ton corps est fait d'eau à 60 %, pas de café.",
+      "{bu} seulement. Le Sahara a appelé, il veut récupérer son titre.",
+      "Bois un grand verre maintenant. Pas pour moi, pour tes biceps.",
+      "{bu} sur {obj}. On rattrape ça tranquille, une gorgée après l'autre.",
+      "Ta gourde a vu moins de soleil que toi aujourd'hui. Ouvre-la.",
+      "{bu} à 16 h ? Tes muscles sont secs comme un pain de la veille.",
+      "Il te reste {reste} à boire. Ça paraît beaucoup, c'est juste trois allers-retours au robinet.",
+      "L'eau, c'est gratuit, ça ne fait pas grossir et ça rend la peau belle. Garde-en pour le regard de ce soir.",
+      "Tu bois comme un chat. Passe en mode chameau, juste pour cet après-midi.",
+      "Hydrate-toi, champion. La bière de ce soir ne compte pas dans le total.",
+      "{bu}, c'est la ration d'un hamster. On vise un peu plus haut."
+    ]
+  },
+  "crea": {
+    "titres": ["Créatine", "Ta petite dose", "La dose du jour"],
+    "textes": [
+      "Cinq grammes, un verre d'eau, et tu reprends ta vie.",
+      "Pas encore cochée. Elle ne va pas se prendre toute seule, crois-moi, j'ai essayé.",
+      "Ça prend dix secondes. Moins que de regarder une story.",
+      "Tes muscles réclament leur créatine. Ils sont exigeants, mais ils te le rendent bien.",
+      "Un shaker, cinq grammes, terminé. La régularité, c'est tout le secret.",
+      "T'as pas oublié ta créatine ? Je demande, je ne juge pas. Enfin, un peu.",
+      "La créatine marche si tu la prends tous les jours, pas seulement quand t'y penses.",
+      "Jour de repos ou pas, la créatine ne prend pas de vacances."
+    ]
+  },
+  "creaSeance": {
+    "titres": ["Créatine avant la séance", "La dose d'avant-match"],
+    "textes": [
+      "Séance vers {h} : c'est le moment parfait pour ta créatine.",
+      "Avant d'aller soulever vers {h}, ta créatine. Tes dernières reps te diront merci.",
+      "Créatine maintenant, record ce soir. C'est une théorie, mais on y croit.",
+      "Ta créatine, puis ton sac, puis la salle vers {h}. Dans cet ordre."
+    ]
+  }
+}

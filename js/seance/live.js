@@ -146,7 +146,7 @@ function onClick(ev) {
   if (d.a === 'cardio' && !S.cardioEnd) S.cardioEnd = Date.now() + 300e3;
   if (d.mob) { const k = +d.mob; S.mob = S.mob.includes(k) ? S.mob.filter((v) => v !== k) : [...S.mob, k]; }
   if (d.a === 'demo') { const x0 = S.exos[S.i], o = S.demo && S.demo.i === S.i ? S.demo.open : !x0.sets.some((s) => s.ok); S.demo = { i: S.i, open: !o }; }
-  if (d.a === 'crea') { store.set('creatine', { ...(store.get('creatine') || {}), [day0()]: true }); dispatchEvent(new CustomEvent('muscu:data')); }
+  if (d.a === 'crea') { store.set('creatine', { ...(store.get('creatine') || {}), [day0()]: new Date().toTimeString().slice(0, 5) }); dispatchEvent(new CustomEvent('muscu:data')); }
   if (d.a === 'go') { S.phase = 'exo'; S.i = 0; }
   if (d.kg) { const s = x.sets[+d.kg]; s.kg = Math.max(0, Math.round((s.kg + +d.d) * 100) / 100); propagate(x, +d.kg, 'kg'); }
   if (d.rp) { const s = x.sets[+d.rp]; s.reps = Math.max(1, s.reps + +d.d); propagate(x, +d.rp, 'reps'); }

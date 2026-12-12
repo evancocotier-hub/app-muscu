@@ -181,6 +181,7 @@ addEventListener('pointerup', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+import('./push.js').catch(() => {});
 
 // Petite vibration au toucher : vibrate() sur Android ; sur iPhone (iOS 18+), l'astuce de l'interrupteur natif
 {

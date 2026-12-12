@@ -113,7 +113,7 @@ pages.addEventListener('scroll', () => {
   clearTimeout(settle);
   settle = setTimeout(() => {
     const i = Math.round(pages.scrollLeft / w());
-    if (i !== cur) { cur = i; const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }
+    if (i !== cur) { cur = i; const h = document.getElementById('hint'); if (h) h.style.opacity = 0; } keepSoon();
   }, 120);
 }, { passive: true });
 
@@ -131,11 +131,14 @@ if (saved && saved.scroll) {
   [0, 150, 500, 1200].forEach((ms) => setTimeout(restore, ms));
 }
 const keep = () => {
+  if (!pages.clientWidth) return; // fenêtre déjà masquée : on garde la dernière sauvegarde
   const scroll = {}; [...pages.children].forEach((p, i) => { if (p.scrollTop) scroll[modules[i].id] = Math.round(p.scrollTop); });
-  const v = JSON.stringify({ page: modules[Math.round(pages.scrollLeft / w())]?.id, scroll, t: Date.now() });
+  const v = JSON.stringify({ page: modules[cur]?.id, scroll, t: Date.now() });
   try { sessionStorage.setItem(RESUME, v); localStorage.setItem(RESUME, v); } catch {}
 };
 addEventListener('pagehide', keep);
+let keepT; function keepSoon() { clearTimeout(keepT); keepT = setTimeout(() => keep(), 400); }
+for (const p of pages.children) p.addEventListener('scroll', keepSoon, { passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 // Retour dans l'app après un passage en arrière-plan sans fermeture : on rafraîchit le compteur de temps
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keep(); });
@@ -155,11 +158,28 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.prev
   }, { passive: false });
 }
 
-// Sur ordinateur (lien de test) : la barre du bas devient cliquable, en plus du glisser et des flèches
-if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  nav.classList.add('click');
-  tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+// Trackpad : glisser à deux doigts fait coulisser les pages en suivant le geste, puis elles se calent
+{
+  let acc = 0, start = 0, idle;
+  pages.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.ctrlKey) return;
+    e.preventDefault();
+    if (!acc) { start = Math.round(pages.scrollLeft / w()); pages.style.scrollSnapType = 'none'; }
+    acc += e.deltaX; pages.scrollLeft += e.deltaX;
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      const t = start + (acc > 40 ? 1 : acc < -40 ? -1 : 0); acc = 0;
+      pages.scrollTo({ left: Math.max(0, Math.min(n - 1, t)) * w(), behavior: 'smooth' });
+      setTimeout(() => { pages.style.scrollSnapType = ''; }, 450);
+    }, 120);
+  }, { passive: false });
 }
+// Sur ordinateur (lien de test) : la barre du bas devient cliquable, en plus du glisser et des flèches
+// Glisser à la souris : pas de « glisser-déposer » d'image ou de texte qui couperait le geste
+pages.addEventListener('dragstart', (e) => e.preventDefault());
+// Barre du bas cliquable partout (téléphone et ordinateur), en plus du glisser
+nav.classList.add('click');
+tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
 // Sur ordinateur : flèches du clavier et cliquer-glisser
 addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') go(cur + 1);

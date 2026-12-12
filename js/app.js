@@ -79,7 +79,13 @@ modules.forEach((m) => {
 });
 const secs = [...pages.querySelectorAll('.inner')], tabs = [...nav.querySelectorAll('.tab')];
 
+// Reprise : si l'iPhone a fermé l'app en arrière-plan, on la rouvre là où on l'avait laissée (page + défilement)
+const RESUME = 'muscu.resume', RESUME_MAX = 45 * 60e3;
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem(RESUME) || localStorage.getItem(RESUME) || 'null'); } catch {}
+if (saved && Date.now() - saved.t > RESUME_MAX) saved = null;
 let cur = Math.max(0, modules.findIndex((m) => m.id === HOME));
+if (saved) { const i = modules.findIndex((m) => m.id === saved.page); if (i >= 0) cur = i; }
 const w = () => pages.clientWidth || 1;
 
 // La pastille suit le doigt en continu
@@ -118,6 +124,36 @@ addEventListener('muscu:go', (e) => go(modules.findIndex((m) => m.id === e.detai
 const place = () => { pages.scrollLeft = cur * w(); sync(); };
 const ro = new ResizeObserver(place); ro.observe(pages);
 place();
+if (saved && saved.scroll) {
+  // le contenu (images, listes) arrive en plusieurs fois : on replace le défilement jusqu'à ce que l'utilisateur touche l'écran
+  let touched = false; addEventListener('touchstart', () => { touched = true; }, { once: true, passive: true });
+  const restore = () => { if (!touched) [...pages.children].forEach((p, i) => { const y = saved.scroll[modules[i].id]; if (y) p.scrollTop = y; }); };
+  [0, 150, 500, 1200].forEach((ms) => setTimeout(restore, ms));
+}
+const keep = () => {
+  const scroll = {}; [...pages.children].forEach((p, i) => { if (p.scrollTop) scroll[modules[i].id] = Math.round(p.scrollTop); });
+  const v = JSON.stringify({ page: modules[Math.round(pages.scrollLeft / w())]?.id, scroll, t: Date.now() });
+  try { sessionStorage.setItem(RESUME, v); localStorage.setItem(RESUME, v); } catch {}
+};
+addEventListener('pagehide', keep);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+// Retour dans l'app après un passage en arrière-plan sans fermeture : on rafraîchit le compteur de temps
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keep(); });
+
+// Pas de zoom : ni pincer, ni double-tap (Safari ignore parfois la balise viewport)
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+{
+  // double-tap : on bloque le zoom mais on garde le 2e toucher (ex. +250 ml deux fois de suite)
+  let lastT = 0, sx = 0, sy = 0, moved = false;
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = e.touches.length > 1; }, { passive: true });
+  document.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const now = e.timeStamp;
+    if (!moved && now - lastT < 300 && e.cancelable && !e.target.closest('input,textarea,select,label')) { e.preventDefault(); e.target.click?.(); }
+    lastT = moved ? 0 : now;
+  }, { passive: false });
+}
 
 // Sur ordinateur : flèches du clavier et cliquer-glisser
 addEventListener('keydown', (e) => {

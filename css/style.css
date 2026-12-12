@@ -824,3 +824,4 @@ button.card:active{transform:scale(.985)}
 
 /* plus de rebond ni de tirer-pour-recharger : le document lui-même ne défile jamais */
 body{position:fixed;inset:0}
+.nav.click{pointer-events:auto}.nav.click .tab{cursor:pointer}.nav.click .tab:hover{color:var(--tx)}

@@ -151,8 +151,8 @@ button:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius
 .wk-col.today{background:rgba(var(--fg),.05)}
 .ev{position:absolute;left:1px;right:1px;border-radius:7px;padding:3px 4px;font-size:10px;line-height:1.2;text-align:left;overflow:hidden;background:color-mix(in srgb,var(--ev) 30%,transparent);border-left:3px solid var(--ev);color:var(--tx);overflow-wrap:normal;hyphens:none}
 .ev b{display:block;font-size:10px}
-.now{position:absolute;left:-2px;right:0;height:2px;background:var(--a);border-radius:2px;pointer-events:none}
-.now::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--a)}
+.wk-grid .now{position:absolute;left:-2px;right:0;height:2px;background:var(--a);border-radius:2px;pointer-events:none}
+.wk-grid .now::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--a)}
 .center{text-align:center}
 
 /* vue jour */

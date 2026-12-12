@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Muscu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<title>Binôme</title>
 <meta name="claude:search" content="Application mobile de suivi de musculation au style sombre et moderne, ardoise, bleu et corail. On balaie l'écran pour passer entre Agenda, Nourriture, Profil et Séance ; la barre du bas suit le geste. Premier squelette de l'app, installable sur iPhone comme une app web.">
 <meta name="theme-color" content="#E2DCCE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Muscu">
+<meta name="apple-mobile-web-app-title" content="Binôme">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -16,6 +17,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head><body>
+<div class="splash" id="splash" aria-label="Binôme. Jamais seul.">
+  <div class="sp-in">
+    <div class="sp-ico" id="sp-ico"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C8CED8"/><stop offset="1" stop-color="#7F8898"/></linearGradient><clipPath id="sa"><path d="M0 0H100V44L0 62Z"/></clipPath><clipPath id="sb"><path d="M0 68 100 50V100H0Z"/></clipPath></defs><g clip-path="url(#sa)"><path d="M140 0V1440H716Q870 1440 965.0 1378.5Q1060 1317 1104.0 1224.0Q1148 1131 1148 1036Q1148 915 1093.5 835.0Q1039 755 944 728V778Q1079 750 1146.5 653.0Q1214 556 1214 436Q1214 307 1166.5 209.0Q1119 111 1022.0 55.5Q925 0 778 0ZM416 256H750Q805 256 848.0 279.5Q891 303 915.5 345.5Q940 388 940 446Q940 497 919.0 537.0Q898 577 855.5 600.5Q813 624 750 624H416ZM416 878H712Q758 878 794.0 894.0Q830 910 851.0 943.5Q872 977 872 1030Q872 1096 831.0 1141.0Q790 1186 712 1186H416Z" transform="translate(17.560 86) scale(0.04792 -0.04792)" fill="url(#sg)"/></g><g clip-path="url(#sb)" transform="translate(3 2)"><path d="M140 0V1440H716Q870 1440 965.0 1378.5Q1060 1317 1104.0 1224.0Q1148 1131 1148 1036Q1148 915 1093.5 835.0Q1039 755 944 728V778Q1079 750 1146.5 653.0Q1214 556 1214 436Q1214 307 1166.5 209.0Q1119 111 1022.0 55.5Q925 0 778 0ZM416 256H750Q805 256 848.0 279.5Q891 303 915.5 345.5Q940 388 940 446Q940 497 919.0 537.0Q898 577 855.5 600.5Q813 624 750 624H416ZM416 878H712Q758 878 794.0 894.0Q830 910 851.0 943.5Q872 977 872 1030Q872 1096 831.0 1141.0Q790 1186 712 1186H416Z" transform="translate(17.560 86) scale(0.04792 -0.04792)" fill="url(#sg)"/></g></svg></div>
+    <div class="sp-wm">binôme</div>
+    <p class="sp-slo">Jamais seul.</p>
+    <p class="sp-sig">Train together. Grow together.</p>
+  </div>
+</div>
+<script>{
+  // écran de lancement : seulement à l'ouverture de l'app (pas au retour depuis l'arrière-plan, qui ne recharge pas la page)
+  const sp=document.getElementById('splash'),d=matchMedia('(prefers-reduced-motion: reduce)').matches?1200:2600;
+  const end=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)};
+  sp.addEventListener('click',end);setTimeout(end,d);
+}</script>
 <div class="app" id="app">
   <div class="worlds" id="worlds" aria-hidden="true"></div>
   <div class="bg" aria-hidden="true"><b></b><b></b><b></b></div>

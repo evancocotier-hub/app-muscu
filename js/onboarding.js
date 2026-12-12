@@ -1,3 +1,4 @@
+import { etat, activer } from './push.js';
 // Inscription au premier lancement : une question par écran, on glisse de l'une à l'autre.
 import { wheel, initWheels, chips, initChips, check } from './ui.js';
 import { profil, setProfil, addPesee, today, MOIS, esc } from './days.js';
@@ -11,8 +12,8 @@ export function onboarding({ edit = false } = {}) {
   const pd = p.poidsDepart || 65, po = p.objectif || 72;
   const el = document.createElement('div'); el.className = 'ob'; el.setAttribute('role', 'dialog');
   const steps = [
-    edit ? null : `<div class="ob-hero"><div class="ob-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg></div>
-      <h1>Bienvenue</h1><p>Quelques questions pour que l'app soit vraiment la tienne. Ça prend une minute.</p></div>`,
+    edit ? null : `<div class="ob-hero"><div class="ob-logo" style="background:none;box-shadow:0 14px 30px -12px #0a1320;overflow:hidden;padding:0"><img src="icons/icon.svg" alt="" style="width:100%;height:100%;display:block"></div>
+      <h1>Bienvenue sur Binôme</h1><p>Quelques questions pour que l'app soit vraiment la tienne. Ça prend une minute.</p></div>`,
     `<div class="ob-q"><span class="kicker">Faisons connaissance</span><h1>Comment tu t'appelles ?</h1>
       <input class="ob-in" name="prenom" placeholder="Prénom" autocomplete="given-name" maxlength="30" value="${esc(p.prenom)}">
       <input class="ob-in" name="nom" placeholder="Nom (facultatif)" autocomplete="family-name" maxlength="40" value="${esc(p.nom)}"></div>`,
@@ -32,7 +33,7 @@ export function onboarding({ edit = false } = {}) {
       ${chips('rythme', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], p.rythme || 3)}
       <p class="ob-tip">Mieux vaut un rythme que tu tiens toute l'année qu'un rythme parfait qui dure trois semaines.</p></div>`,
     edit ? null : `<div class="ob-q"><span class="kicker">Rappels</span><h1>On te prévient avant tes séances ?</h1>
-      <p class="ob-tip big-tip">Un message quelques heures avant, puis un petit mot pour te motiver au moment d'y aller. Tu pourras changer d'avis quand tu veux.</p>
+      <p class="ob-tip big-tip">Un message 3 h avant ta séance, un rappel d'eau si tu traînes, et ta créatine au bon moment. Jamais plus de 3 par jour. Tu pourras changer d'avis quand tu veux.</p>
       <div class="ob-notif"><button type="button" class="big on" data-notif="1">Oui, active les rappels</button><button type="button" class="ob-skip" data-notif="0">Plus tard</button></div></div>`,
     `<div class="ob-q ob-end"><span class="kicker">C'est prêt</span><h1 data-recap></h1><div class="ob-sum" data-sum></div></div>`,
   ].filter(Boolean);
@@ -84,7 +85,7 @@ export function onboarding({ edit = false } = {}) {
   back.addEventListener('click', () => go(i - 1));
   el.querySelectorAll('[data-notif]').forEach((b) => b.addEventListener('click', async () => {
     notif = b.dataset.notif === '1';
-    if (notif && 'Notification' in window) { try { await Notification.requestPermission(); } catch {} }
+    if (notif && etat() === 'off') { try { notif = await activer(); } catch {} }
     go(i + 1);
   }));
   // on reste aligné si l'écran change de taille

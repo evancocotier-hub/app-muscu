@@ -314,7 +314,7 @@ export default {
       if (b.dataset.del) { const [s, i] = b.dataset.del.split(':'), v = { ...dayOf(today()) }, m = { ...v[s], items: [...v[s].items] }; m.items.splice(+i, 1);
         if (!m.items.length && m.auto) { const off = store.get('platsOff') || {}; store.set('platsOff', { ...off, [key(today())]: { ...(off[key(today())] || {}), [s]: true } }); }
         v[s] = m; setDay(today(), v); return; }
-      if (b.dataset.crea !== undefined) { const c = { ...crea() }, k = key(today()); if (c[k]) delete c[k]; else c[k] = true; store.set('creatine', c); changed(); if (c[k]) toast('Créatine prise. Tes muscles stockent, tu performes.'); }
+      if (b.dataset.crea !== undefined) { const c = { ...crea() }, k = key(today()); if (c[k]) delete c[k]; else c[k] = new Date().toTimeString().slice(0, 5); store.set('creatine', c); changed(); if (c[k]) toast('Créatine prise. Tes muscles stockent, tu performes.'); }
     });
     addEventListener('muscu:data', draw);
     draw();

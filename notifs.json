@@ -1,14 +1,21 @@
 {
   "_lisezmoi": "Les phrases des rappels AUDAX. Le serveur les relit toutes les heures. Variables : {prenom}, {t} nom de la séance, {h} heure prévue, {bu} eau bue, {obj} objectif d'eau, {reste} ce qu'il reste à boire.",
   "test": {
-    "titres": ["Test réussi", "Ça marche"],
+    "titres": [
+      "Test réussi",
+      "Ça marche"
+    ],
     "textes": [
       "Si tu lis ça, les rappels marchent. Va boire un verre d'eau pour fêter ça.",
       "Connexion établie. À partir de maintenant, tu n'as plus d'excuse."
     ]
   },
   "seance": {
-    "titres": ["{t} vers {h}", "Séance vers {h}", "Ce soir, on soulève"],
+    "titres": [
+      "{t} vers {h}",
+      "Séance vers {h}",
+      "Ce soir, on soulève"
+    ],
     "textes": [
       "Mange un vrai truc maintenant. Trois Pringles et un Monster, ça ne compte pas comme un repas.",
       "Dans 3 h environ. Ton canapé va pleurer, laisse-le pleurer.",
@@ -25,8 +32,18 @@
     ]
   },
   "eau": {
-    "titres": ["Ta gourde s'ennuie", "Vanvan Water en PLS", "Point hydratation"],
+    "titres": [
+      "Ta gourde s'ennuie",
+      "Vanvan Water en PLS",
+      "Point hydratation"
+    ],
     "textes": [
+      "Ta gourde t’a écrit. T’as laissé en vu.",
+      "Il est 16 h et t’es à moitié sec. Même un cactus boit plus que toi.",
+      "T’es plus sec que le dernier message de ton ex. Un verre, vite.",
+      "Tes muscles réclament de l’eau, pas des excuses.",
+      "Petit rappel : l’eau, c’est gratuit. Contrairement à ta créatine.",
+      "Là, tu ressembles à un pruneau. Un grand verre et on n’en parle plus.",
       "{bu} depuis ce matin. Même une plante d'appartement s'en sort mieux que toi.",
       "Il est 16 h et t'es à {bu}. Ton corps est fait d'eau à 60 %, pas de café.",
       "{bu} seulement. Le Sahara a appelé, il veut récupérer son titre.",
@@ -42,7 +59,11 @@
     ]
   },
   "crea": {
-    "titres": ["Créatine", "Ta petite dose", "La dose du jour"],
+    "titres": [
+      "Créatine",
+      "Ta petite dose",
+      "La dose du jour"
+    ],
     "textes": [
       "Cinq grammes, un verre d'eau, et tu reprends ta vie.",
       "Pas encore cochée. Elle ne va pas se prendre toute seule, crois-moi, j'ai essayé.",
@@ -55,7 +76,10 @@
     ]
   },
   "creaSeance": {
-    "titres": ["Créatine avant la séance", "La dose d'avant-match"],
+    "titres": [
+      "Créatine avant la séance",
+      "La dose d'avant-match"
+    ],
     "textes": [
       "Séance vers {h} : c'est le moment parfait pour ta créatine.",
       "Avant d'aller soulever vers {h}, ta créatine. Tes dernières reps te diront merci.",

@@ -130,6 +130,8 @@ export const PATTERNS = {
 
 // Quel pictogramme pour quel exercice
 const RULES = [
+  [/développé convergent/i, 'developpe'], [/shoulder press|épaules haltères debout/i, 'militaire'], [/latérales unilatérales/i, 'lateral'], [/rowing haltères banc/i, 'rowing'],
+  [/kickback machine/i, 'sdt'], [/haltères couché/i, 'nuque'], [/woodchopper|rotation buste/i, 'gainage'], [/glute ham/i, 'legcurl'], [/donkey/i, 'mollets'],
   [/rowing inversé/i, 'tractions'], [/crunch inversé/i, 'releve'], [/curl incliné/i, 'curl'], [/y-raise/i, 'oiseau'], [/tirage vertical/i, 'tirage'], [/unilatérales poulie/i, 'triceps'],
   [/svend|pull-over haltère/i, 'ecarte'], [/incliné/i, 'incline'], [/écarté|pec deck/i, 'ecarte'], [/pompes piquées/i, 'militaire'], [/pompes/i, 'pompes'], [/dips/i, 'dips'],
   [/développé couché|développé décliné|développé machine|jm press|prise serrée/i, 'developpe'], [/militaire|haltères assis|arnold|épaules machine|landmine/i, 'militaire'],

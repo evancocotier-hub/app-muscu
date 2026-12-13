@@ -71,7 +71,7 @@ function catalogue(onPick, restoreY = 0) {
   drawBody();
   if (restoreY) requestAnimationFrame(() => { card.scrollTop = restoreY; });
   const draw = () => {
-    const r = EXOS.filter((e) => (!g || e.g === g) && (!m || e.m === m) && (!q || norm(e.n).includes(norm(q))));
+    const r = EXOS.filter((e) => (!g || e.g === g) && (!m || e.m === m) && (!q || norm(e.n + ' ' + e.a).includes(norm(q))));
     list.innerHTML = r.length ? r.map(row).join('')
       : '<p class="muted">Aucun exercice ne correspond.</p>';
   };

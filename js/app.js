@@ -205,6 +205,8 @@ addEventListener('pointerup', (e) => {
 // Hors connexion (actif une fois l'app mise en ligne et installée)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // nouvelle version installée pendant l'ouverture : on recharge une fois pour l'afficher tout de suite (pendant l'écran de lancement)
+  if (navigator.serviceWorker.controller) { let r = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!r) { r = 1; location.reload(); } }); }
 }
 import('./push.js').catch(() => {});
 

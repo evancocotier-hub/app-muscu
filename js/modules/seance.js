@@ -5,7 +5,7 @@ import { store } from '../store.js';
 import { photoCard, openPhotos } from '../photoui.js';
 import { eventsOn, today, esc } from '../days.js';
 import { demo, prise, ERREURS } from '../seance/demos.js';
-import { EXOS, EXO, GROUPES, MATOS } from '../seance/exos.js';
+import { EXOS, EXO, GROUPES, MATOS, DEF_MUS, addPerso, delPerso } from '../seance/exos.js';
 import { PROGRAMMES } from '../seance/programmes.js';
 import { bestOf, lastOf, fmtKg } from '../seance/coach.js';
 import { body, light, zoom, NOMS } from '../anatomy.js';
@@ -46,6 +46,7 @@ let catMode = 'corps', catView = 'face', catMus = '';
 function catalogue(onPick, restoreY = 0) {
   let g = '', m = '', q = '';
   const card = sheet(`<div class="kicker">${onPick ? 'Ajouter un exercice' : 'Catalogue'}</div><h1>${EXOS.length} exercices</h1>
+    <button class="big s-new" data-new>${plus} Créer un exercice</button>
     <div class="seg s-mode"><button data-mode="corps" class="${catMode === 'corps' ? 'on' : ''}">Par muscle</button><button data-mode="liste" class="${catMode === 'liste' ? 'on' : ''}">Liste</button></div>
     <div id="sCorps" ${catMode === 'corps' ? '' : 'hidden'}><div class="s-anat big-anat" id="sBody"></div>
       <div class="s-vw"><button data-vw="face" class="${catView === 'face' ? 'on' : ''}">Face</button><button data-vw="dos" class="${catView === 'dos' ? 'on' : ''}">Dos</button></div>
@@ -56,7 +57,7 @@ function catalogue(onPick, restoreY = 0) {
     <div class="s-filt sm" data-f="m"><button data-v="" class="on">Tout matériel</button>${Object.entries(MATOS).map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
     <div class="s-list" id="sList"></div></div>`, 'tall');
   const list = card.querySelector('#sList');
-  const row = (e) => `<button class="s-exo" data-exo="${e.id}"><span><b>${esc(e.n)}</b><small>${GN[e.g]} · ${MATOS[e.m]}</small></span>${onPick ? `<i class="s-add">${plus}</i>` : arrow}</button>`;
+  const row = (e) => `<button class="s-exo" data-exo="${e.id}"><span><b>${esc(e.n)}</b><small>${e.perso ? 'Perso · ' : ''}${GN[e.g]} · ${MATOS[e.m]}</small></span>${onPick ? `<i class="s-add">${plus}</i>` : arrow}</button>`;
   const drawBody = () => {
     const box = card.querySelector('#sBody'); box.innerHTML = body(catView); const svg = box.querySelector('svg');
     const same = (k) => (k === 'triceps_f' ? ['triceps', 'triceps_f'] : k === 'triceps' ? ['triceps', 'triceps_f'] : k === 'mollet_f' ? ['mollets', 'mollet_f'] : k === 'mollets' ? ['mollets', 'mollet_f'] : [k]);
@@ -77,6 +78,7 @@ function catalogue(onPick, restoreY = 0) {
   };
   card.querySelector('.s-search').addEventListener('input', (e) => { q = e.target.value; draw(); });
   card.onclick = (e) => {
+    if (e.target.closest('[data-new]')) { creer(onPick, (id) => (onPick ? onPick(id) : fiche(id, () => catalogue(onPick), onPick))); return; }
     const md = e.target.closest('[data-mode]');
     if (md) { catMode = md.dataset.mode; card.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b === md)); card.querySelector('#sCorps').hidden = catMode !== 'corps'; card.querySelector('#sListe').hidden = catMode !== 'liste'; return; }
     const vw = e.target.closest('[data-vw]');
@@ -103,13 +105,43 @@ function fiche(id, back, onPick) {
     <h2 class="s-h2">Le mouvement</h2>${dm.html}
     ${prise(e) ? `<div class="card s-grip"><small>Les mains</small><p>${prise(e)}</p></div>` : ''}
     <div class="card s-tips"><small>Les clés</small>${e.c.map((c) => `<p>${esc(c)}</p>`).join('')}${e.m === 'H' ? '<p>La charge affichée est celle d’un seul haltère.</p>' : ''}</div>
-    <div class="card s-err"><small>À éviter</small>${(ERREURS[dm.k] || []).map((c) => `<p>${c}</p>`).join('')}</div>
+    ${ERREURS[dm.k] ? `<div class="card s-err"><small>À éviter</small>${ERREURS[dm.k].map((c) => `<p>${c}</p>`).join('')}</div>` : ''}
     <div class="s-duo"><div class="card"><small>Record</small><b>${best ? `${fmtKg(best.kg)} kg × ${best.reps}` : '–'}</b></div><div class="card"><small>Dernière fois</small><b>${last ? `${fmtKg(Math.max(...last.sets.map((s) => s.kg)))} kg` : '–'}</b></div></div>
     ${hist.length > 1 ? `<div class="card"><small class="muted">Charge max par séance</small>${spark(hist.map((h) => h.kg))}</div>` : ''}
-    ${onPick ? `<button class="big on" data-pick>${plus} Ajouter à la séance</button>` : ''}`, 'tall');
+    ${onPick ? `<button class="big on" data-pick>${plus} Ajouter à la séance</button>` : ''}
+    ${e.perso ? '<button class="big s-del" data-del>Supprimer cet exercice</button>' : ''}`, 'tall');
   const svg = card.querySelector('.anat');
   light(svg, e.p, e.s); setTimeout(() => zoom(svg, e.p), 350);
-  card.onclick = (ev) => { if (ev.target.closest('[data-back]')) back(); if (ev.target.closest('[data-pick]')) onPick(id); };
+  card.onclick = (ev) => { if (ev.target.closest('[data-back]')) back(); if (ev.target.closest('[data-pick]')) onPick(id);
+    const d = ev.target.closest('[data-del]');
+    if (d) { if (d.dataset.ok) { delPerso(id); dispatchEvent(new CustomEvent('muscu:data')); back(); } else { d.dataset.ok = 1; d.textContent = 'Touche encore pour confirmer'; } } };
+}
+// ---------- créer son propre exercice ----------
+const MUS_CHOIX = ['pec_haut', 'pec_milieu', 'pec_bas', 'dorsal', 'trap_haut', 'trap_bas', 'lombaires', 'delt_ant', 'delt_lat', 'delt_post', 'biceps', 'triceps', 'avant_bras', 'abdos', 'obliques',
+  'droit_fem', 'vaste_ext', 'vaste_int', 'adducteurs', 'ischios', 'fessiers', 'moyen_fessier', 'mollets', 'soleaire'];
+function creer(onPick, done) {
+  const f = { n: '', g: 'epaules', m: 'M', p: [DEF_MUS.epaules], c: '' };
+  const chips = (k, list, multi) => `<div class="s-filt s-wrap" data-k="${k}">${list.map(([v, l]) => `<button data-v="${v}" class="${(multi ? f[k].includes(v) : f[k] === v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const draw = () => {
+    const card = sheet(`<button class="s-back" data-back>${arrow} Retour</button><div class="kicker">Nouvel exercice</div><h1>Créer un exercice</h1>
+      <input class="s-search" data-f="n" placeholder="Nom (ex. Shoulder press Technogym)" value="${esc(f.n)}" maxlength="60">
+      <h2 class="s-h2">Groupe</h2>${chips('g', GROUPES)}
+      <h2 class="s-h2">Matériel</h2>${chips('m', Object.entries(MATOS))}
+      <h2 class="s-h2">Muscles travaillés</h2>${chips('p', MUS_CHOIX.map((k) => [k, NOMS[k]]), true)}
+      <input class="s-search" data-f="c" placeholder="Une note pour toi (réglage du siège…), facultatif" value="${esc(f.c)}" maxlength="120">
+      <button class="big on" data-save ${f.n.trim() ? '' : 'disabled'}>${plus} ${onPick ? 'Créer et ajouter à la séance' : 'Créer l’exercice'}</button>`, 'tall', true);
+    card.querySelectorAll('input[data-f]').forEach((i) => i.addEventListener('input', () => { f[i.dataset.f] = i.value; card.querySelector('[data-save]').disabled = !f.n.trim(); }));
+    card.onclick = (ev) => {
+      if (ev.target.closest('[data-back]')) { catalogue(onPick); return; }
+      const b = ev.target.closest('.s-filt button');
+      if (b) { const k = b.parentElement.dataset.k, v = b.dataset.v;
+        if (k === 'p') f.p = f.p.includes(v) ? f.p.filter((x) => x !== v) : [...f.p, v];
+        else { f[k] = v; if (k === 'g') f.p = [DEF_MUS[v]]; }
+        draw(); return; }
+      if (ev.target.closest('[data-save]') && f.n.trim()) { const id = addPerso({ ...f, n: f.n.trim(), c: f.c.trim() }); dispatchEvent(new CustomEvent('muscu:data')); done(id); }
+    };
+  };
+  draw();
 }
 function spark(v) {
   const W = 300, H = 70, mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;

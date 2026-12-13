@@ -1,3 +1,4 @@
+import { store } from '../store.js';
 // Catalogue d'exercices. Format : [nom, groupe, matériel, muscles principaux, secondaires, conseils (séparés par |)]
 // Matériel : B barre · H haltères · M machine · P poulie · C poids du corps · K kettlebell · E élastique
 export const GROUPES = [['pecs', 'Pecs'], ['dos', 'Dos'], ['epaules', 'Épaules'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['abdos', 'Abdos'], ['jambes', 'Quadriceps'], ['ischios', 'Ischios'], ['fessiers', 'Fessiers'], ['mollets', 'Mollets'], ['avant_bras', 'Avant-bras']];
@@ -246,3 +247,16 @@ const ALIAS = {
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const EXOS = R.map(([n, g, m, p, s, c]) => ({ id: slug(n), n, g, m, p: p.split(' ').filter(Boolean), s: s.split(' ').filter(Boolean), c: c.split('|'), a: ALIAS[n] || '', poidsCorps: m === 'C' }));
 export const EXO = Object.fromEntries(EXOS.map((e) => [e.id, e]));
+
+// Exercices créés par l'utilisateur (store 'exosPerso'), mêlés au catalogue
+export const DEF_MUS = { pecs: 'pec_milieu', dos: 'dorsal', epaules: 'delt_ant', biceps: 'biceps', triceps: 'triceps', abdos: 'abdos', jambes: 'droit_fem', ischios: 'ischios', fessiers: 'fessiers', mollets: 'mollets', avant_bras: 'avant_bras' };
+const mk = (x) => ({ id: x.id, n: x.n, g: x.g, m: x.m, p: x.p, s: x.s || [], c: x.c || [], a: '', perso: true, poidsCorps: x.m === 'C' });
+const persos = () => store.get('exosPerso') || [];
+persos().forEach((x) => { const e = mk(x); EXOS.push(e); EXO[e.id] = e; });
+export function addPerso({ n, g, m, p, c }) {
+  const id = 'perso-' + Date.now().toString(36), x = { id, n, g, m, p: p.length ? p : [DEF_MUS[g]], c: c ? [c] : [] };
+  store.set('exosPerso', [...persos(), x]); const e = mk(x); EXOS.push(e); EXO[id] = e; return id;
+}
+export function delPerso(id) {
+  store.set('exosPerso', persos().filter((x) => x.id !== id)); const i = EXOS.findIndex((e) => e.id === id); if (i >= 0) EXOS.splice(i, 1);
+}

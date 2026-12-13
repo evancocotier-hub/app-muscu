@@ -201,6 +201,7 @@ const VNUM = { 'Pull-over haltère': 1, 'Développé Svend': 2, 'Rowing haltère
 const VONE = new Set([17, 18, 21, 27, 32]); // une seule pose
 export const VAVAIL = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]);
 export function demo(e) {
+  if (e.perso) return { k: 'perso', html: '<div class="card s-tips"><small>Ton exercice</small><p>Pas d’illustration pour un exercice créé par toi. Le corps au-dessus montre ce qu’il travaille.</p></div>' };
   const vn = VNUM[e.n];
   if (vn && VAVAIL.has(vn)) return { k: patternOf(e.n), html: `<div class="dm-img"><img src="assets/demos/v${vn}.jpg" alt="" loading="lazy">${VONE.has(vn) ? '<div class="one"><small>Position à tenir</small></div>' : '<div><small>Départ</small><small>Arrivée</small></div>'}</div>` };
   const k = patternOf(e.n), p = PATTERNS[k], fr = !!p.front;

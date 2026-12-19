@@ -1,6 +1,6 @@
 import { SEANCE } from '../citations.js';
 import { icons } from '../icons.js';
-import { check } from '../ui.js';
+import { check, pt, box } from '../ui.js';
 import { store } from '../store.js';
 import { photoCard, openPhotos } from '../photoui.js';
 import { eventsOn, today, esc } from '../days.js';
@@ -35,7 +35,7 @@ function sheet(html, cls = '', keep = false) {
   }
   const card = sheetEl.querySelector('.sheet-card'), y = card.scrollTop;
   card.className = 'sheet-card ' + cls; card.innerHTML = '<div class="grab"></div>' + html; card.scrollTop = keep ? y : 0;
-  card.onclick = null;
+  card.onclick = null; card.onpointerdown = null;
   if (sheetEl.hidden) { sheetEl.hidden = false; requestAnimationFrame(() => sheetEl.classList.add('open')); }
   return card;
 }
@@ -142,7 +142,9 @@ function editeur(m0) {
     const card = sheet(`<div class="kicker">${m0 ? 'Modifier' : 'Nouvelle séance'}</div>
       <input class="s-title" maxlength="40" placeholder="Nom de la séance" value="${esc(m.t)}" aria-label="Nom de la séance">
       <div class="s-filt sm">${NOMSUG.map((n) => `<button data-nom="${n}">${n}</button>`).join('')}</div>
-      <div class="s-ed">${m.x.map((x, i) => { const e = EXO[x.id]; return `<div class="card s-row${x.ss ? ' ss' : ''}"><div class="ag-row"><b>${esc(e.n)}</b><button class="s-x" data-del="${i}" aria-label="Retirer">×</button></div>
+      ${m.x.length > 1 ? '<p class="s-hint muted">Maintiens la poignée pour glisser un exercice, ou utilise les flèches pour changer l\'ordre.</p>' : ''}
+      <div class="s-ed">${m.x.map((x, i) => { const e = EXO[x.id]; return `<div class="card s-row${x.ss ? ' ss' : ''}"><div class="s-head">${m.x.length > 1 ? `<span class="s-grip" data-grip aria-label="Glisser pour déplacer">${grip}</span>` : ''}<b>${esc(e.n)}</b>
+        ${m.x.length > 1 ? `<span class="s-mv"><button data-mv="${i}" data-to="${i - 1}" ${i ? '' : 'disabled'} aria-label="Monter">${up}</button><button data-mv="${i}" data-to="${i + 1}" ${i < m.x.length - 1 ? '' : 'disabled'} aria-label="Descendre">${down}</button></span>` : ''}<button class="s-x" data-del="${i}" aria-label="Retirer">×</button></div>
         <div class="s-steps">${stepper('Séries', x.n, i, 'n')}${stepper('Reps', x.r, i, 'r')}${stepper('Repos', x.rest + ' s', i, 'rest')}</div>
         ${i < m.x.length - 1 ? `<button class="s-ss ${x.ss ? 'on' : ''}" data-ss="${i}">${x.ss ? 'Superset avec le suivant' : 'Enchaîner avec le suivant (superset)'}</button>` : ''}</div>`; }).join('')}</div>
       <button class="big" data-addx>${plus} Ajouter un exercice</button>
@@ -155,15 +157,74 @@ function editeur(m0) {
       const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
       if (d.nom) { m.t = d.nom; card.querySelector('.s-title').value = m.t; }
       if (d.del) { m.x.splice(+d.del, 1); draw(); }
+      if (d.mv) { const tops = snap(); if (bouge(+d.mv, +d.to)) { draw(); flip(tops); } }
       if (d.ss) { m.x[+d.ss].ss = !m.x[+d.ss].ss; draw(); }
       if (d.st) { const x = m.x[+d.i], k = d.st, L = k === 'n' ? SERIES : k === 'r' ? REPS : REPOS; const j = L.indexOf(x[k]); x[k] = L[Math.max(0, Math.min(L.length - 1, (j < 0 ? 0 : j) + (+d.dir)))]; draw(); }
       if (d.addx !== undefined) catalogue((id) => { m.x.push({ id, n: 3, r: 10, rest: 90 }); toEnd = true; draw(); });
       if (d.save !== undefined) { if (!m.t.trim()) m.t = groupsOf(m).map((g) => GN[g]).join(' ') || 'Ma séance'; const all = modeles().filter((x) => x.id !== m.id); setModeles([...all, m]); closeSheet(); }
       if (d.delm !== undefined) { setModeles(modeles().filter((x) => x.id !== m.id)); closeSheet(); }
     };
+    card.onpointerdown = (e) => { const g = e.target.closest('[data-grip]'); if (g) glisser(card, g, e); };
   };
+  // ----- changer l'ordre des exercices -----
+  // déplace l'exercice de la place « de » à la place « a » ; un superset coupé par le déplacement est défait
+  const bouge = (de, a) => {
+    if (a < 0 || a >= m.x.length || a === de) return false;
+    const [it] = m.x.splice(de, 1); it.ss = false; if (m.x[de - 1]) m.x[de - 1].ss = false;
+    m.x.splice(a, 0, it); if (m.x[a - 1]) m.x[a - 1].ss = false;
+    m.x[m.x.length - 1].ss = false;
+    navigator.vibrate?.(8);
+    return true;
+  };
+  // positions à l'écran avant le changement, pour faire glisser les cartes vers leur nouvelle place
+  const snap = () => { const c = sheetEl.querySelector('.sheet-card'); return new Map([...c.querySelectorAll('.s-row')].map((r, i) => [m.x[i], box(r).top])); };
+  const flip = (tops) => {
+    const rows = [...sheetEl.querySelectorAll('.s-row')];
+    rows.forEach((r, j) => {
+      const o = tops.get(m.x[j]); if (o === undefined) return;
+      const dy = o - box(r).top; if (Math.abs(dy) < 1) return;
+      r.style.transition = 'none'; r.style.transform = `translateY(${dy}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transition = ''; r.style.transform = ''; }));
+    });
+  };
+  function glisser(card, g, e0) {
+    e0.preventDefault();
+    const rows = [...card.querySelectorAll('.s-row')], row = g.closest('.s-row'), i = rows.indexOf(row);
+    const b0 = rows.map((r) => box(r)), mid = b0.map((b) => (b.top + b.bottom) / 2), H = b0[i].height + 8;
+    const y0 = pt(e0).y, st0 = card.scrollTop;
+    let j = i, last = e0, raf = 0;
+    try { g.setPointerCapture(e0.pointerId); } catch {}
+    card.classList.add('reorder'); row.classList.add('drag'); navigator.vibrate?.(10);
+    const maj = () => {
+      const dy = pt(last).y - y0 + (card.scrollTop - st0), c = mid[i] + dy;
+      row.style.transform = `translateY(${dy}px) scale(1.02)`;
+      let k = 0; mid.forEach((m2, n) => { if (n !== i && m2 < c) k++; });
+      if (k !== j) { j = k; navigator.vibrate?.(6); }
+      rows.forEach((r, n) => { if (n === i) return; r.style.transform = n > i && n <= j ? `translateY(${-H}px)` : n < i && n >= j ? `translateY(${H}px)` : ''; });
+    };
+    // près du haut ou du bas de la feuille : elle défile toute seule
+    const auto = () => {
+      const r = box(card), y = pt(last).y, v = y < r.top + 70 ? -9 : y > r.bottom - 70 ? 9 : 0;
+      if (v) { card.scrollTop += v; maj(); }
+      raf = requestAnimationFrame(auto);
+    };
+    raf = requestAnimationFrame(auto);
+    const mv = (e) => { last = e; maj(); };
+    const fin = () => {
+      cancelAnimationFrame(raf);
+      g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', fin); g.removeEventListener('pointercancel', fin);
+      const tops = new Map(rows.map((r, n) => [m.x[n], box(r).top]));
+      card.classList.remove('reorder'); row.classList.remove('drag');
+      rows.forEach((r) => { r.style.transform = ''; });
+      if (bouge(i, j)) { draw(); flip(tops); } else flip(new Map([[m.x[i], tops.get(m.x[i])]]));
+    };
+    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', fin); g.addEventListener('pointercancel', fin);
+  }
   draw();
 }
+const grip = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const up = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+const down = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const stepper = (lab, v, i, k) => `<div class="s-step"><small>${lab}</small><div><button data-st="${k}" data-i="${i}" data-dir="-1">−</button><b>${v}</b><button data-st="${k}" data-i="${i}" data-dir="1">+</button></div></div>`;
 
 // ---------- aperçu d'une séance type ----------

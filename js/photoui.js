@@ -1,7 +1,7 @@
 // Fiche « photos de progression » (ouverte depuis la page Séance).
 import { listPhotos, savePhoto, deletePhoto, shrink, POSES } from './photos.js';
 import { key, today, parse, MOIS, esc } from './days.js';
-import { coach } from './ui.js';
+import { coach, pt, box } from './ui.js';
 
 let pose = POSES[0], cmpA = null, cmpB = null, pickA = true;
 const lab = (p) => `${parse(p.d).getDate()} ${MOIS[parse(p.d).getMonth()]} ${parse(p.d).getFullYear()}`;
@@ -53,11 +53,11 @@ export async function openPhotos(onChange) {
     const cmp = card.querySelector('#phCmp');
     if (cmp) {
       const a = cmp.querySelector('.cmp-a'), h = cmp.querySelector('.cmp-h');
-      const set = (x) => { const r = cmp.getBoundingClientRect(), p = Math.max(0, Math.min(1, (x - r.left) / r.width)); a.style.width = `${p * 100}%`; h.style.left = `${p * 100}%`; };
+      const set = (x) => { const r = box(cmp), p = Math.max(0, Math.min(1, (x - r.left) / r.width)); a.style.width = `${p * 100}%`; h.style.left = `${p * 100}%`; };
       const fit = () => { a.querySelector('img').style.width = `${cmp.clientWidth}px`; }; new ResizeObserver(fit).observe(cmp);
       let on = false;
-      cmp.addEventListener('pointerdown', (e) => { on = true; cmp.setPointerCapture(e.pointerId); set(e.clientX); });
-      cmp.addEventListener('pointermove', (e) => { if (on) set(e.clientX); });
+      cmp.addEventListener('pointerdown', (e) => { on = true; cmp.setPointerCapture(e.pointerId); set(pt(e).x); });
+      cmp.addEventListener('pointermove', (e) => { if (on) set(pt(e).x); });
       cmp.addEventListener('pointerup', () => { on = false; });
     }
   }

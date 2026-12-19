@@ -2,7 +2,7 @@ import { AGENDA } from '../citations.js';
 import { icons } from '../icons.js';
 import { store } from '../store.js';
 import { msg, RECUP, BOIRE } from '../messages.js';
-import { check, wheel, initWheels, chips, initChips, coach } from '../ui.js';
+import { check, wheel, initWheels, chips, initChips, coach, pt, box } from '../ui.js';
 import { key, parse, today, addDays, monday, isDone, toggle, setNote, level, day, weekOf, countWeek, GOAL, streak,
   countYear, firstDone, eventsOn, saveEvent, deleteEvent, setInfo, recupConflict, MOIS, JOURS, cap, esc } from '../days.js';
 
@@ -225,19 +225,19 @@ export default {
     function startDrag(b, e0, mode) {
       const ev = findEv(b.dataset.ev); if (!ev) return;
       const grid = el.querySelector('.wk-grid'), cols = [...grid.querySelectorAll('.wk-col')];
-      drag = { b, ev, mode, cols, y0: e0.clientY, x0: e0.clientX, top0: parseFloat(b.style.top), h0: parseFloat(b.style.height),
+      drag = { b, ev, mode, cols, y0: pt(e0).y, x0: pt(e0).x, top0: parseFloat(b.style.top), h0: parseFloat(b.style.height),
         col0: cols.findIndex((c) => c.dataset.add === b.dataset.col), col: 0, start: mins(ev.h), dur: dur(ev) };
       drag.col = drag.col0;
       b.classList.add('dragging'); el.closest('.page').classList.add('lock'); document.body.classList.add('lock');
       try { b.setPointerCapture(e0.pointerId); } catch {}
     }
     function moveDrag(e) {
-      const d = drag, dy = e.clientY - d.y0, snap = (m) => Math.round(m / 15) * 15;
+      const d = drag, p = pt(e), dy = p.y - d.y0, snap = (m) => Math.round(m / 15) * 15;
       if (d.mode === 'move') {
         let m = snap(d.start + dy / PX * 60); m = Math.max(H0 * 60, Math.min(H1 * 60 - 15, m));
-        const c = d.cols.findIndex((c) => { const r = c.getBoundingClientRect(); return e.clientX >= r.left - 2 && e.clientX <= r.right + 2; });
+        const c = d.cols.findIndex((c) => { const r = box(c); return p.x >= r.left - 2 && p.x <= r.right + 2; });
         if (c >= 0) d.col = c;
-        const dx = d.cols[d.col].getBoundingClientRect().left - d.cols[d.col0].getBoundingClientRect().left;
+        const dx = box(d.cols[d.col]).left - box(d.cols[d.col0]).left;
         d.m = m;
         d.b.style.transform = `translate(${dx}px, ${(m - d.start) / 60 * PX}px)`;
         d.b.querySelector('b').textContent = hm(m);
@@ -271,7 +271,7 @@ export default {
     el.addEventListener('pointermove', (e) => {
       if (drag) { e.preventDefault(); return moveDrag(e); }
       if (!press) return;
-      const far = Math.hypot(e.clientX - press.e.clientX, e.clientY - press.e.clientY) > 6;
+      const far = Math.hypot(e.clientX - press.e.clientX, e.clientY - press.e.clientY) > 6; // distance : même valeur dans tous les sens
       if (far && press.mouse) { startDrag(press.b, press.e, press.mode); press = null; moveDrag(e); }
       else if (far) { clearTimeout(press.t); press = null; }
     });
@@ -301,7 +301,7 @@ export default {
       if (ds.new) return sheet({ d: ds.new, type: 'seance', h: '19:30', dur: 90 });
       if (ds.ev) { const e = findEv(ds.ev); if (e) sheet(e); return; }
       if (ds.add) {
-        const r = b.getBoundingClientRect(), m = Math.max(0, Math.round(((ev.clientY - r.top) / PX * 60) / 30) * 30) + H0 * 60;
+        const r = box(b), m = Math.max(0, Math.round(((pt(ev).y - r.top) / PX * 60) / 30) * 30) + H0 * 60;
         const h = `${String(Math.min(23, Math.floor(m / 60))).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
         return sheet({ d: ds.add, type: 'seance', h, dur: 90 });
       }

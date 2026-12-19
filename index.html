@@ -16,6 +16,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script>{
+  // L'app reste toujours en portrait. Android suit le manifeste ; l'iPhone l'ignore,
+  // donc quand le téléphone passe en paysage on fait pivoter l'app dans l'autre sens : elle ne bouge pas.
+  const h=document.documentElement,mq=(q)=>matchMedia(q).matches;
+  const set=()=>{
+    const land=innerWidth>innerHeight,phone=mq('(pointer: coarse)')&&Math.min(innerWidth,innerHeight)<600;
+    if(!land||!phone){delete h.dataset.rot;return}
+    const a=typeof window.orientation==='number'?window.orientation:(screen.orientation?.angle??90);
+    h.dataset.rot=(a===-90||a===270)?'r':'l';
+    h.style.setProperty('--W',innerWidth+'px');h.style.setProperty('--H',innerHeight+'px');
+  };
+  set();addEventListener('resize',set);addEventListener('orientationchange',()=>setTimeout(set,60));
+  screen.orientation?.addEventListener?.('change',set);
+  try{screen.orientation?.lock?.('portrait').catch(()=>{})}catch{}
+}</script>
 </head><body>
 <div class="splash" id="splash" aria-label="Binôme. Jamais seul.">
   <div class="sp-in">

@@ -55,3 +55,20 @@ export function coach(title, lines, ok = 'Compris') {
   const close = () => { d.classList.remove('open'); setTimeout(() => d.remove(), 300); };
   d.querySelector('button').onclick = close; d.querySelector('.coach-bg').onclick = close;
 }
+
+// Téléphone tourné en paysage : l'app reste en portrait (on la fait pivoter, voir app.js).
+// Ces deux aides ramènent les coordonnées d'un toucher et la boîte d'un élément dans le sens de l'app.
+const rot = () => document.documentElement.dataset.rot || '';
+export function pt(e) {
+  const r = rot(), X = e.clientX, Y = e.clientY;
+  if (r === 'l') return { x: innerHeight - Y, y: X };   // app pivotée de -90°
+  if (r === 'r') return { x: Y, y: innerWidth - X };    // app pivotée de +90°
+  return { x: X, y: Y };
+}
+export function box(el) {
+  const b = el.getBoundingClientRect();
+  if (!rot()) return b;
+  const a = pt({ clientX: b.left, clientY: b.top }), c = pt({ clientX: b.right, clientY: b.bottom });
+  const left = Math.min(a.x, c.x), top = Math.min(a.y, c.y), right = Math.max(a.x, c.x), bottom = Math.max(a.y, c.y);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}

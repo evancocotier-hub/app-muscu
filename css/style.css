@@ -900,4 +900,37 @@ html[data-rot=r]{--top:max(env(safe-area-inset-right,0px),12px);--bot:14px}
 .app.noel .lv-prog i:nth-child(3n){--l:#74B27A}
 .app.noel .lv-prog i.done{background:var(--l);box-shadow:0 0 9px var(--l)}
 .app.noel .lv-prog i.cur{background:var(--l);animation:gl-l 1.8s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){.guirlande,.gl-l,.app.noel .lv-prog i.cur{animation:none}}
+/* sapin, boule à neige, cadeau, bouteille (js/noel-deco.js) */
+.sapin{display:block;width:100%;overflow:visible}
+.sapin .bou{fill:rgba(255,255,255,.13);stroke:rgba(255,255,255,.28);stroke-width:.6}
+.sapin .hal{fill:var(--c);opacity:0}
+.sapin .on .bou{fill:var(--c);stroke:none}
+.sapin .on .hal{opacity:.26;animation:gl-h 1.8s ease-in-out var(--d) infinite alternate}
+.sapin .new .bou{transform-box:fill-box;transform-origin:center;animation:bou-in .7s .35s cubic-bezier(.2,1.6,.4,1) backwards}
+.sapin .etoile{fill:rgba(255,255,255,.2)}
+.sapin.fin .etoile{fill:#F2C767;filter:drop-shadow(0 0 6px #F2C767);transform-box:fill-box;transform-origin:center;animation:bou-in .9s .5s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes gl-h{from{opacity:.12}to{opacity:.36}}
+@keyframes bou-in{from{transform:scale(0)}}
+.app.noel .lv-ring{margin-bottom:66px}
+.app.noel .lv-ring>div{inset:auto 13% -66px;height:86px;border-radius:14px 14px 24px 24px;background:linear-gradient(180deg,#6b4030,#3f251c);border-top:2px solid #D9A441;box-shadow:0 18px 30px -14px #000;gap:0;z-index:2}
+.app.noel .lv-ring b{font-size:46px;line-height:1.05}
+.globe{position:absolute;inset:7.5%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 34% 26%,rgba(190,215,240,.3),rgba(70,100,140,.24) 55%,rgba(20,34,58,.5))}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%}
+.globe .g-sap{position:absolute;left:21%;right:21%;top:12%}
+.app.noel .globe svg{transform:none;height:auto}
+.nf{display:flex;gap:14px;align-items:center}
+.nf-s{flex:0 0 36%}
+.nf-d{flex:1;display:flex;flex-direction:column}
+.nf-d>small{color:var(--mute);font-size:13px}
+.nf-c{align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px;padding:0;font-weight:700;font-size:14px;color:var(--tx)}
+.nf-c svg{width:92px;overflow:visible;animation:paq 2.6s ease-in-out infinite}
+.nf-c .couv{transform-box:fill-box;transform-origin:90% 100%;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s}
+.nf.ouvert .nf-c svg{animation:none}
+.nf.ouvert .couv{transform:translate(12px,-34px) rotate(38deg);opacity:0}
+@keyframes paq{0%,70%,100%{transform:none}76%{transform:rotate(-4deg)}84%{transform:rotate(4deg)}92%{transform:rotate(-2deg)}}
+.nf-m{margin:12px 0 0;font-size:16px;font-weight:600;line-height:1.4;animation:tin2 .5s cubic-bezier(.2,.8,.2,1)}
+.nf-m small,.nf-m b,.nf-m span{display:block}
+.nf-m small{color:var(--mute);font-size:12.5px}.nf-m b{font-size:22px;color:#F2C767}
+@keyframes tin2{from{opacity:0;transform:translateY(8px)}}
+.n-coach .n-noel{margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(var(--fg),.12)}
+@media(prefers-reduced-motion:reduce){.sapin *,.nf-c svg,.guirlande,.gl-l,.app.noel .lv-prog i.cur{animation:none}}

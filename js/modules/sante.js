@@ -5,7 +5,8 @@ import { store } from '../store.js';
 import { addDays, key, today, esc } from '../days.js';
 import { eauObj, eauDu, L, somm, nuit, hmin, SOBJ } from '../sante-data.js';
 import { EXO, GROUPES } from '../seance/exos.js';
-import { EAU, tirer } from '../messages.js';
+import { EAU, NOEL, tirer } from '../messages.js';
+import { noelActif } from '../noel.js';
 const GN = Object.fromEntries(GROUPES);
 // Récupération : un groupe travaillé il y a moins de 48 h (72 h pour les jambes) n'est pas encore prêt
 function recup() {
@@ -61,8 +62,8 @@ export default {
         if (n <= 4) return tirer('eau.dep2', EAU.depasse[1]);
         return tirer('eau.dep3', [...EAU.depasse[1], ...EAU.depasse[2]]);
       }
-      if (ml >= 1000) return tirer('eau.gros', EAU.gros);
-      if (!before) return tirer('eau.premier', EAU.premier);
+      if (ml >= 1000) return tirer('eau.gros', noelActif() ? [...EAU.gros, ...NOEL.eau] : EAU.gros);
+      if (!before) return tirer('eau.premier', noelActif() ? [...EAU.premier, ...NOEL.eau] : EAU.premier);
       return '';
     }
     function addEau(ml) {

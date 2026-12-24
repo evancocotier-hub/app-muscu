@@ -1,6 +1,8 @@
 // Ambiance de Noël : neige qui tombe, qui se dépose sur les cartes et la barre du bas, guirlande sur l'accueil.
 // S'allume toute seule du 1er décembre au 6 janvier. Se coupe dans le menu trois points de l'accueil.
 import { box } from './ui.js';
+import { Globe, fete, series, traineau, habille, deshabille } from './noel-deco.js';
+import { NOEL, tirer } from './messages.js';
 
 const KEY = 'muscu.noel';
 export const saison = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
@@ -161,7 +163,8 @@ function start() {
       poser(L.caps, L.cards, inner, () => new Cap(el, 22));
     };
     const soon = () => { if (!L.t) L.t = setTimeout(place, 60); };
-    const mo = new MutationObserver((rs) => { if (rs.some((r) => !el.contains(r.target) && ![...r.addedNodes].includes(el))) soon(); });
+    habille(inner);
+    const mo = new MutationObserver((rs) => { habille(inner); if (rs.some((r) => !el.contains(r.target) && ![...r.addedNodes].includes(el))) soon(); });
     mo.observe(inner, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     const ro = new ResizeObserver(soon); ro.observe(inner); R.obs.push(mo, ro);
     const g = guirlande(); page.prepend(g); R.els.push(g);
@@ -173,13 +176,27 @@ function start() {
 
   // Séance en direct : la neige tombe derrière les séries et se pose dessus. L'écran est redessiné à chaque
   // validation, donc on remet la couche tout de suite, avant l'affichage.
-  const V = { el: null, body: null, caps: [], blocs: [], lay: document.createElement('div'), cv: document.createElement('canvas'), mo: null, fin: false };
+  const V = { el: null, body: null, caps: [], blocs: [], lay: document.createElement('div'), cv: document.createElement('canvas'), mo: null, fin: false, globe: null, mot: '', fete: null, t0: 0 };
   V.lay.className = 'neige-lay'; V.cv.className = 'neige neige-live'; R.els.push(V.lay, V.cv);
   const poseLive = () => {
     if (!run || !V.el) return;
     const body = V.el.querySelector('.lv-body'); if (!body) return;
     if (V.cv.parentNode !== V.el) V.el.prepend(V.cv);
     if (V.lay.parentNode !== body) body.appendChild(V.lay);
+    // Repos : le chrono devient une boule à neige, avec le sapin de la séance dedans
+    const ring = V.el.querySelector('.lv-ring');
+    if (ring) {
+      V.globe = V.globe || new Globe(); if (V.globe.el.parentNode !== ring) V.globe.pose(ring);
+      const m = V.el.querySelector('.lv-rmsg'); if (m && !/t-/.test(m.className)) { V.mot = V.mot || tirer('noel.repos', NOEL.repos); if (m.textContent !== V.mot) m.textContent = V.mot; }
+    } else { V.mot = ''; if (V.globe) V.globe.agite = 1; }
+    // Bilan : le sapin allumé et le cadeau (l'élément est gardé d'un affichage à l'autre)
+    const st = body.querySelector('.lv-stats');
+    if (st && series().ok) {
+      const t0 = series().t0;
+      if (!V.fete || V.t0 !== t0) { const r = body.querySelector('.lv-recs .s-rec'); V.t0 = t0;
+        V.fete = fete(r && [r.querySelector('span').textContent, r.querySelector('b').textContent], (b) => { if (still) return; const q = box(b), o = box(app); eclat(q.left - o.left + q.width / 2, q.top - o.top + 30, 0, 60, true); }); }
+      if (V.fete.previousElementSibling !== st) st.after(V.fete);
+    }
     V.body = body; V.blocs = [...body.querySelectorAll('.lv-set,.card')].filter((c) => !c.parentElement.closest('.card'));
     const serie = V.blocs.map((c) => c.classList.contains('lv-set')).join();
     if (serie !== V.serie) { V.serie = serie; V.caps.forEach((c) => c.cv.remove()); V.caps = []; }
@@ -190,8 +207,8 @@ function start() {
   };
   const guette = () => {
     const el = app.querySelector(':scope>.live'); if (el === V.el) return;
-    V.mo?.disconnect(); V.el = el; V.fin = false; if (!el) return;
-    V.mo = new MutationObserver((rs) => { if (V.lay.parentNode !== el.querySelector('.lv-body') || rs.some((r) => r.type === 'attributes' && !V.lay.contains(r.target))) poseLive(); });
+    V.mo?.disconnect(); V.el = el; V.fin = false; V.globe = null; if (!el) return;
+    V.mo = new MutationObserver((rs) => { const rg = el.querySelector('.lv-ring'); if ((rg && V.globe?.el.parentNode !== rg) || V.lay.parentNode !== el.querySelector('.lv-body') || rs.some((r) => r.type === 'attributes' && !V.lay.contains(r.target))) poseLive(); });
     V.mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); R.obs.push(V.mo);
     on(el, 'load', poseLive, { capture: true }); // image de démo chargée : les séries descendent
     size(); poseLive();
@@ -223,6 +240,7 @@ function start() {
       let g = null, coups = 0, t0 = 0, repos = 0;
       on(window, 'devicemotion', (e) => {
         const a = e.accelerationIncludingGravity, now = performance.now(); if (!a || a.x == null || !veutSecouer()) return;
+        if (V.globe && g && Math.hypot(a.x - g[0], a.y - g[1], a.z - g[2]) > 10) V.globe.agite = 1; // boule à neige secouée
         const p = g; g = [a.x, a.y, a.z]; if (!p || now < repos || app.querySelector(':scope>.live,:scope>.ob')) return;
         if (Math.hypot(g[0] - p[0], g[1] - p[1], g[2] - p[2]) < 14) return;
         if (now - t0 > 700) coups = 0; t0 = now;
@@ -242,6 +260,7 @@ function start() {
     }, { capture: true });
   }
 
+  let vol = now0() + 9000; // prochain passage du traîneau
   let last = performance.now(), sx = pages.scrollLeft, vent = 0, pousse = 0, niveau = 0.25, rafale = now0() + 5000, motte = now0() + 6000;
   const dessine = (c, list, dt, sp, alpha, W, H) => {
     for (const f of list) {
@@ -270,9 +289,17 @@ function start() {
     const repos = V.el?.querySelector('.lv-rest'), marge = H - nav.offsetTop - nav.offsetHeight;
     if (V.el) { dessine(cx, F, dt, sprites().nuit, 0.7, W, H); sol(cx, W, H, 34 * niveau); }
     else if (!live) { dessine(cx, F, dt, sp, 0.95, W, H); sol(cx, W, H, (marge + 14) * niveau); dessine(fx, D, dt, sprites().nuit, 0.65, W, H); }
+    // Traîneau : il passe dans l'espace libre au-dessus de la citation de l'accueil, derrière les cartes
+    const accueil = pages.children[i];
+    if (!live && now > vol && accueil?.classList.contains('home')) {
+      const t = (now - vol) / 1000, x = -20 + t * 62, q = accueil.querySelector('.q-stage'), y = q ? box(q).top - box(app).top + 33 : 330;
+      if (x > W + 120) vol = now + rnd(30000, 50000);
+      else { cx.globalAlpha = 0.9; traineau(cx, x, y - 6 * Math.sin(Math.min(1, x / W) * Math.PI), t, '#4a2f28');
+        for (let j = 0; j < 14; j++) { const u = (t * 0.7 + j / 14) % 1; cx.globalAlpha = (1 - u) * 0.8; cx.fillStyle = '#D99A2B'; cx.beginPath(); cx.arc(x - 98 - u * 60, y + 6 + Math.sin(j * 7.3) * 7 * (0.3 + u), 1.5 * (1 - u * 0.6), 0, 6.3); cx.fill(); } cx.globalAlpha = 1; }
+    }
     if (repos) { // pendant le repos, la neige monte en bas de l'écran au rythme du chrono
       const arc = repos.querySelector('#lvArc'), k = arc ? Math.max(0, Math.min(1, parseFloat(getComputedStyle(arc).strokeDashoffset) / (2 * Math.PI * 88))) : 0;
-      dessine(fx, D, dt, sprites().nuit, 0.8, W, H); sol(fx, W, H, 14 + 90 * k);
+      dessine(fx, D, dt, sprites().nuit, 0.8, W, H); sol(fx, W, H, 14 + 40 * k); V.globe?.dessine(dt, k);
     }
     // de temps en temps, un paquet de neige se décroche tout seul
     if (now > motte) { motte = now + rnd(4000, 8000);
@@ -296,6 +323,7 @@ function start() {
 function stop() {
   if (!run) return; const R = run; run = null;
   cancelAnimationFrame(R.raf); R.ac.abort(); R.obs.forEach((o) => o.disconnect()); R.els.forEach((e) => e.remove());
+  deshabille(app); app.querySelectorAll('.globe,.nf').forEach((e) => e.remove());
   app.classList.remove('noel');
 }
 

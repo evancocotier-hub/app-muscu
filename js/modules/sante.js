@@ -1,3 +1,5 @@
+import { noelActif } from '../noel.js';
+import { NOEL } from '../messages.js';
 import { SANTE } from '../citations.js';
 import { icons } from '../icons.js';
 import { check, wheel, initWheels, chips, initChips } from '../ui.js';
@@ -5,8 +7,7 @@ import { store } from '../store.js';
 import { addDays, key, today, esc } from '../days.js';
 import { eauObj, eauDu, L, somm, nuit, hmin, SOBJ } from '../sante-data.js';
 import { EXO, GROUPES } from '../seance/exos.js';
-import { EAU, NOEL, tirer } from '../messages.js';
-import { noelActif } from '../noel.js';
+import { EAU, tirer } from '../messages.js';
 const GN = Object.fromEntries(GROUPES);
 // Récupération : un groupe travaillé il y a moins de 48 h (72 h pour les jambes) n'est pas encore prêt
 function recup() {

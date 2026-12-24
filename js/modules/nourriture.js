@@ -1,3 +1,5 @@
+import { noelActif } from '../noel.js';
+import { NOEL } from '../messages.js';
 import { NOURRITURE } from '../citations.js';
 import { icons } from '../icons.js';
 import { check } from '../ui.js';
@@ -265,7 +267,7 @@ export default {
         <div class="n-three"><div><small>Protéines</small><b>${r0(t.p)} <i>/ ${B.prot} g</i></b>${bar(t.p, B.prot, '#FF3B12')}</div>
           <div><small>Glucides</small><b>${r0(t.g)} <i>/ ${B.glu} g</i></b>${bar(t.g, B.glu, '#f5c451')}</div>
           <div><small>Lipides</small><b>${r0(t.l)} <i>/ ${B.lip} g</i></b>${bar(t.l, B.lip, '#9b8cff')}</div></div>`;
-      $('nCoach').innerHTML = `<b>Coach</b>${esc(coachFood(B, t))}`;
+      $('nCoach').innerHTML = `<b>Coach</b>${esc(coachFood(B, t))}${noelActif() ? `<p class="n-noel">${esc(NOEL.table[today().getDate() % NOEL.table.length])}</p>` : ''}`;
       $('nMeals').innerHTML = SLOTS.map(([s, n, sh, hr]) => {
         const m = d[s] || {}, L = m.items || [], st = sum(L);
         if (s === 'extra' && !L.length) return `<button class="n-extra" data-add="extra">+ Un extra (snack, boisson…)</button>`;

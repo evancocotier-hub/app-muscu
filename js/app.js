@@ -147,13 +147,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 {
-  // double-tap : on bloque le zoom mais on garde le 2e toucher (ex. +250 ml deux fois de suite)
+  // double-tap : on bloque le zoom mais on garde le 2e toucher (ex. +250 ml deux fois de suite) ; une icône SVG n'a pas de click(), on vise son bouton
   let lastT = 0, sx = 0, sy = 0, moved = false;
   document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = e.touches.length > 1; }, { passive: true });
   document.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, { passive: true });
   document.addEventListener('touchend', (e) => {
     const now = e.timeStamp;
-    if (!moved && now - lastT < 300 && e.cancelable && !e.target.closest('input,textarea,select,label')) { e.preventDefault(); e.target.click?.(); }
+    if (!moved && now - lastT < 300 && e.cancelable && !e.target.closest('input,textarea,select,label')) { e.preventDefault(); (e.target.closest('button,a') || e.target).click?.(); }
     lastT = moved ? 0 : now;
   }, { passive: false });
 }
@@ -182,6 +182,7 @@ nav.classList.add('click');
 tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
 // Sur ordinateur : flèches du clavier et cliquer-glisser
 addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea')) return; // les flèches servent alors à déplacer le curseur
   if (e.key === 'ArrowRight') go(cur + 1);
   if (e.key === 'ArrowLeft') go(cur - 1);
 });
@@ -209,6 +210,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   if (navigator.serviceWorker.controller) { let r = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!r) { r = 1; location.reload(); } }); }
 }
 import('./push.js').catch(() => {});
+import('./noel.js').then((m) => m.initNoel()).catch(() => {});
 
 // Petite vibration au toucher : vibrate() sur Android ; sur iPhone (iOS 18+), l'astuce de l'interrupteur natif
 {

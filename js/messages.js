@@ -100,6 +100,41 @@ export const EAU = {
     'On retire. Le chameau est déçu, mais il comprend.',
   ],
 };
+// Vannes de Noël (affichées seulement quand l'ambiance de Noël est active)
+export const NOEL = {
+  repos: [
+    'Respire. La bûche de ce soir ne va pas se brûler toute seule.',
+    'Même les rennes font des pauses. Courtes, les pauses.',
+    'Profite du repos. Tonton va bientôt te demander combien tu soulèves.',
+    'Une gorgée de Vanvan Water. Le champagne, c’est après.',
+    'Chaque série, c’est une tranche de foie gras d’amortie.',
+    'Le Père Noël fait le tour du monde en une nuit. Toi, il te reste juste quelques séries.',
+    'Souffle. Les cadeaux, ça se porte mieux avec du dos.',
+  ],
+  cadeau: [
+    'Bon pour une deuxième part de bûche. Signé : ton coach.',
+    'Pas de chaussettes cette année. Juste des muscles qui tremblent.',
+    'Des courbatures. Livrées demain matin, sans ticket de retour.',
+    'Le Père Noël a vérifié sa liste : toi, t’as été sérieux.',
+    'T’as soulevé plus lourd que sa hotte. Il cherche un stagiaire.',
+    'Un tee-shirt une taille en dessous. Pour le réveillon, on montre les bras.',
+    'Bon valable pour une sieste devant un téléfilm de Noël.',
+  ],
+  table: [
+    'La dinde, c’est ta meilleure alliée : presque 30 g de protéines aux 100 g. Reprends-en.',
+    'Foie gras : beaucoup de calories, peu de protéines, zéro regret.',
+    'La bûche, c’est des glucides. Donc de l’énergie. Donc c’est stratégique.',
+    'Huîtres, saumon, dinde : le réveillon est presque un repas de sportif. Presque.',
+    'Mamie te ressert ? On ne dit pas non à mamie. C’est de la prise de masse.',
+    'Les papillotes : une, ça va. La boîte entière, note-la quand même.',
+  ],
+  eau: [
+    'Un grand verre entre deux coupes. Ton 25 au matin te dira merci.',
+    'Hydraté comme un sapin le 1er décembre. Pas comme celui du 6 janvier.',
+    'Même les rennes boivent avant de décoller. Bien joué.',
+    'Vanvan Water, cuvée de Noël. Légère, minérale, zéro mal de crâne.',
+  ],
+};
 // Tirage sans répétition : on épuise toute la liste avant de revoir une phrase (mémorisé entre les ouvertures)
 export function tirer(nom, list) {
   const k = 'muscu.bag.' + nom; let bag;

@@ -6,16 +6,8 @@ import { check, wheel, initWheels, chips, initChips } from '../ui.js';
 import { store } from '../store.js';
 import { addDays, key, today, esc } from '../days.js';
 import { eauObj, eauDu, L, somm, nuit, hmin, SOBJ } from '../sante-data.js';
-import { EXO, GROUPES } from '../seance/exos.js';
+import { recup } from '../seance/recup.js';
 import { EAU, tirer } from '../messages.js';
-const GN = Object.fromEntries(GROUPES);
-// Récupération : un groupe travaillé il y a moins de 48 h (72 h pour les jambes) n'est pas encore prêt
-function recup() {
-  const now = Date.now(), last = {};
-  (store.get('seances') || []).forEach((s) => s.exos.forEach((x) => { const g = EXO[x.id]?.g; if (g && (!last[g] || s.t > last[g])) last[g] = s.t; }));
-  return GROUPES.map(([g, n]) => { const need = ['jambes', 'ischios', 'fessiers'].includes(g) ? 72 : 48, h = last[g] ? (now - last[g]) / 36e5 : null;
-    return { g, n, h, pct: h == null ? 1 : Math.min(1, h / need), left: h == null ? 0 : Math.max(0, Math.ceil(need - h)) }; });
-}
 export default {
   id: 'sante', label: 'Santé', icon: icons.sante, world: ['#24414B', '#182e36', '#9FD3E0'],
   quoteZone: [44, 60],
@@ -149,7 +141,7 @@ export default {
     }
     $('hSleep').addEventListener('click', sleehSheet);
     function rec() {
-      const R = recup(), ready = R.filter((r) => r.pct >= 1), wait = R.filter((r) => r.pct < 1).sort((a, b) => a.pct - b.pct);
+      const R = recup(store.get('seances') || []), ready = R.filter((r) => r.pct >= 1), wait = R.filter((r) => r.pct < 1).sort((a, b) => a.pct - b.pct);
       $('hRec').innerHTML = `<div class="ag-row"><h2>Récupération</h2><span class="muted" style="margin:0">${ready.length} / ${R.length} prêts</span></div>
         ${wait.length ? `<div class="h-bars">${wait.map((r) => `<div class="h-bar"><span>${r.n}</span><i><b style="width:${Math.round(r.pct * 100)}%"></b></i><small>encore ${r.left} h</small></div>`).join('')}</div>` : '<p class="muted">Tout ton corps est reposé. C’est le moment de taper fort.</p>'}
         ${ready.length && wait.length ? `<p class="h-ok"><small>Prêts</small>${ready.map((r) => r.n).join(' · ')}</p>` : ''}

@@ -591,6 +591,14 @@ button.card:active{transform:scale(.985)}
 /* ---------- page Séance ---------- */
 .s-hero{padding:16px;margin-bottom:14px;background:linear-gradient(150deg,rgba(var(--ar),.2),rgba(var(--fg),.04))}
 .s-hero h2{margin:4px 0 14px;font-size:20px}.s-hero .big{margin:0}
+.s-why{margin:-8px 0 14px;font-size:14.5px;line-height:1.45;color:var(--tx);opacity:.88}
+.s-rq{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.s-rq i{position:relative;overflow:hidden;font-style:normal;font-size:12px;font-weight:700;padding:5px 11px 7px;border-radius:99px;background:rgba(var(--fg),.08);color:var(--mute)}
+.s-rq i::after{content:"";position:absolute;left:0;bottom:0;height:2.5px;width:var(--p);background:var(--a2);transform-origin:left;animation:s-rq .7s cubic-bezier(.2,.8,.2,1) both}
+.s-rq i.ok{color:var(--tx);background:rgba(var(--ar),.2)}
+@keyframes s-rq{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.s-rq i::after{animation:none}}
+.s-alt{display:block;width:100%;min-height:44px;margin:6px 0 -8px;font-size:14px;font-weight:700;color:var(--mute)}
 .big svg{width:20px;height:20px}
 .s-cards{display:flex;gap:10px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px 4px;scroll-snap-type:x mandatory;scroll-padding-left:18px;scrollbar-width:none}
 .s-cards::-webkit-scrollbar{display:none}

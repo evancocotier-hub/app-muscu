@@ -815,7 +815,7 @@ button.card:active{transform:scale(.985)}
 .ob .ob-in:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 4px rgba(var(--ar),.22)}
 .ob-logo{background:linear-gradient(135deg,#FF6A3D,var(--a))}
 /* Fenêtres (feuilles, menus, bulles coach) : toujours en thème sombre Velours, lisibles quelle que soit la page */
-.sheet-card,.coach-card,.pmenu-card{--fg:255,255,255;--tx:#F5EEE6;--mute:#C9B8AA;--a2:#FF9A80;--m:#D9A8C9;--mr:217,168,201;--line:rgba(255,255,255,.1);--gl:rgba(255,255,255,.06);color:var(--tx)}
+.live,.sheet-card,.coach-card,.pmenu-card{--fg:255,255,255;--tx:#F5EEE6;--mute:#C9B8AA;--a2:#FF9A80;--m:#D9A8C9;--mr:217,168,201;--line:rgba(255,255,255,.1);--gl:rgba(255,255,255,.06);color:var(--tx)}
 .sheet-card{background:linear-gradient(170deg,#43302b,#2a1d1a)}
 .coach-card{background:linear-gradient(170deg,#48332d,#2c1f1b)}
 .pmenu-card{background:rgba(52,36,31,.94)}

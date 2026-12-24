@@ -5,6 +5,7 @@ const ROWS = [
   ['seance', 'Avant ta séance', 'Environ 3 h avant l’heure prévue dans ton agenda. Pas si elle est déjà notée.'],
   ['eau', 'Eau', 'Vers 16 h, seulement si tu es sous la moitié de ton objectif.'],
   ['crea', 'Créatine', 'Une fois par jour si elle n’est pas cochée : 2 h avant ta séance, sinon à l’heure où tu la prends d’habitude.'],
+  ['repos', 'Fin du repos', 'En séance, quand le chrono se termine et que tu es sur une autre appli.'],
 ];
 const TXT = {
   serveur: ['Bientôt branchés', 'Le serveur des rappels n’est pas encore en ligne. Tes choix sont gardés, ils serviront dès qu’il le sera.'],
@@ -26,7 +27,7 @@ export function rappels() {
         <div><span class="kicker">Tes rappels</span><h2>${h}</h2></div></div>
       <p class="rp-st">${t}</p>
       <div class="rp-list">${ROWS.map(([k, l, s]) => `<label class="switch rp-row"><input type="checkbox" data-k="${k}" ${p[k] ? 'checked' : ''}><i></i><span><b>${l}</b><small>${s}</small></span></label>`).join('')}</div>
-      <p class="rp-foot">Jamais plus de 3 par jour, rien avant 8 h ni après 22 h. Si deux tombent à la même heure, ils arrivent ensemble.</p>
+      <p class="rp-foot">Jamais plus de 3 par jour, rien avant 8 h ni après 22 h. Si deux tombent à la même heure, ils arrivent ensemble. La fin du repos ne compte pas dedans.</p>
       ${info ? `<p class="rp-info">${info}</p>` : ''}
       ${st === 'off' ? '<button type="button" class="big on" data-a="on">Activer les rappels</button>' : ''}
       ${st === 'on' ? '<button type="button" class="big on" data-a="test">M’envoyer un test</button><button type="button" class="ob-skip rp-cut" data-a="off">Couper les rappels</button>' : ''}

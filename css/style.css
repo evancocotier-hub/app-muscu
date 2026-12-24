@@ -677,6 +677,7 @@ button.card:active{transform:scale(.985)}
 .lv-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.lv-ring small{color:var(--mute);font-weight:700}.lv-ring b{font-size:52px;font-variant-numeric:tabular-nums}
 .lv-rmsg{text-align:center;font-size:16px;line-height:1.45;max-width:30ch;margin:0;color:var(--tx)}.lv-rmsg.t-down{color:var(--a2)}.lv-rmsg.t-up,.lv-rmsg.t-record{color:var(--bonne)}
 .lv-rb{display:flex;gap:10px}.lv-rb .chip{min-height:46px;padding:0 20px;font-size:15px}.lv-rb .chip.on{background:var(--a);color:#fff}
+.lv-rn{background:none;border:0;padding:12px;font:inherit;font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}.lv-rn:disabled{opacity:.5}
 .card.lv-str{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;margin-bottom:8px;font-size:14.5px;line-height:1.4}
 .lv-str b{font-size:18px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}.lv-str.on{border-color:var(--bonne)}.lv-str.on b{color:var(--bonne)}.lv-str b svg{width:22px;height:22px}
 .lv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}.lv-stats div{background:rgba(var(--fg),.06);border-radius:16px;padding:12px;text-align:center}

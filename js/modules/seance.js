@@ -3,12 +3,13 @@ import { icons } from '../icons.js';
 import { check, pt, box } from '../ui.js';
 import { store } from '../store.js';
 import { photoCard, openPhotos } from '../photoui.js';
-import { eventsOn, today, esc } from '../days.js';
+import { eventsOn, addDays, isDone, today, esc } from '../days.js';
 import { demo, prise, ERREURS } from '../seance/demos.js';
 import { EXOS, EXO, GROUPES, MATOS } from '../seance/exos.js';
 import { PROGRAMMES } from '../seance/programmes.js';
 import { bestOf, lastOf, fmtKg } from '../seance/coach.js';
 import { body, light, zoom, NOMS } from '../anatomy.js';
+import { conseil, etat, raison, moment } from '../seance/recup.js';
 import { startLive, resumeLive } from '../seance/live.js';
 
 const GN = Object.fromEntries(GROUPES);
@@ -228,15 +229,15 @@ const down = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const stepper = (lab, v, i, k) => `<div class="s-step"><small>${lab}</small><div><button data-st="${k}" data-i="${i}" data-dir="-1">−</button><b>${v}</b><button data-st="${k}" data-i="${i}" data-dir="1">+</button></div></div>`;
 
 // ---------- aperçu d'une séance type ----------
-function apercu(m) {
+function apercu(m, pret = false) {
   const card = sheet(`<div class="kicker">Séance type</div><h1>${esc(m.t)}</h1>
     <p class="muted">${m.x.length} exercices · environ ${dureeOf(m)} min, échauffement et étirements compris</p>
     <div class="s-ed">${m.x.map((x) => `<button class="card s-li" data-exo="${x.id}"><span><b>${esc(EXO[x.id].n)}</b><small>${x.n} × ${x.r} · repos ${x.rest} s${x.ss ? ' · superset' : ''}</small></span>${arrow}</button>`).join('')}</div>
-    <button class="big on" data-go>${play} C'est parti</button><button class="big" data-edit>Modifier</button>`, 'tall');
+    <button class="big on" data-go>${play} C'est parti</button>${pret ? '' : '<button class="big" data-edit>Modifier</button>'}`, 'tall');
   card.onclick = (e) => {
     if (e.target.closest('[data-go]')) { closeSheet(); startLive(m); }
     if (e.target.closest('[data-edit]')) editeur(m);
-    const x = e.target.closest('[data-exo]'); if (x) fiche(x.dataset.exo, () => apercu(m));
+    const x = e.target.closest('[data-exo]'); if (x) fiche(x.dataset.exo, () => apercu(m, pret));
   };
 }
 function choisir() {
@@ -253,19 +254,50 @@ function historique(L) {
     ${s.com ? `<p class="quote-last">« ${esc(s.com)} »</p>` : ''}</div>`).join('')}`, 'tall');
 }
 
+// ---------- la carte du haut : séance prévue ou séance conseillée du jour ----------
+// Une séance se juge à l'heure où elle aura lieu : celle de l'agenda, sinon 19 h
+const heure = (d, h = '19:00') => { const [a, b] = h.split(':').map(Number); return new Date(d).setHours(a, b, 0, 0); };
+const pastilles = (c, now) => { const R = etat(c.m, logs(), now);
+  return `<div class="s-rq">${R.gs.slice(0, 5).map((r) => `<i class="${r.pct >= 0.9 ? 'ok' : ''}" style="--p:${Math.round(r.pct * 100)}%">${GN[r.g]}</i>`).join('')}</div>`; };
+function hero(ms, L, ev, match, done) {
+  const now = Date.now();
+  if (done) {
+    const c = conseil(ms, L, heure(addDays(today(), 1)), heure(addDays(today(), 1)));
+    return { html: `<div class="kicker">Aujourd'hui</div><h2>Repos bien mérité</h2>
+      ${c ? `<p class="s-why">${c.pret ? `Demain, tes muscles seront prêts pour : <b>${esc(c.m.t)}</b>.` : `Demain, repos aussi. Prochaine séance prête : <b>${esc(c.m.t)}</b>, ${moment(c.des, now)}.`}</p>` : ''}
+      <button class="big" data-libre>${play} Lancer une autre séance</button>` };
+  }
+  const soir = Math.max(now, heure(today(), ev?.h)), c = conseil(ms, L, now, soir);
+  if (ev) {
+    const e = match && etat(match, L, soir), mieux = c && c.pret && c.m !== match ? c : null;
+    const why = !e ? '' : e.pret ? 'Tes muscles sont prêts pour cette séance.'
+      : `Tes muscles n'auront pas fini de récupérer pour cette séance.${mieux ? ` ${esc(mieux.m.t)} serait plus adapté.` : ' Un jour de repos te ferait du bien.'}`;
+    return { alt: e && !e.pret && mieux ? mieux.m : null, html: `<div class="kicker">Aujourd'hui · ${esc(ev.h)}</div><h2>${esc(ev.t || 'Séance')}</h2>
+      ${why ? `<p class="s-why">${why}</p>` : ''}${e ? pastilles({ m: match }, soir) : ''}
+      ${e && !e.pret && mieux ? `<button class="big on" data-alt>${play} Lancer ${esc(mieux.m.t)}</button><button class="s-alt" data-go>Garder ${esc(match.t)}</button>`
+        : match ? `<button class="big on" data-go>${play} Lancer ${esc(match.t)}</button>` : `<button class="big on" data-libre>${play} Lancer une séance</button>`}` };
+  }
+  if (!c) return { html: `<div class="kicker">Aujourd'hui</div><h2>Rien de prévu, mais rien ne t’arrête</h2><button class="big on" data-libre>${play} Lancer une séance</button>` };
+  if (!c.pret) return { repos: true, html: `<div class="kicker">Conseil du jour</div><h2>Repos aujourd'hui</h2><p class="s-why">${esc(raison(c, L, now))}</p>${pastilles(c, now)}
+    <button class="big" data-libre>${play} Lancer une séance quand même</button>` };
+  return { go: c.m, html: `<div class="kicker">Séance conseillée du jour</div><h2>${esc(c.m.t)}</h2><p class="s-why">${esc(raison(c, L, now))}</p>${pastilles(c, now)}
+    <button class="big on" data-voir>${play} Voir et lancer</button><button class="s-alt" data-libre>Choisir une autre séance</button>` };
+}
+
 export default {
   id: 'seance', label: 'Séance', icon: icons.seance, world: ['#6B1C22', '#4a1217', '#FFB3A1'],
   quoteZone: [52, 68],
   quotes: SEANCE,
   render(el) {
+    let drawn = 0;
     const draw = () => {
       const ms = modeles(), L = logs(), ev = eventsOn(today()).find((e) => e.type === 'seance');
       const match = ev && ms.find((m) => norm(m.t) === norm(ev.t)) || null;
-      const doneToday = L.some((s) => new Date(s.t).toDateString() === new Date().toDateString());
+      const doneToday = isDone(today()) || L.some((s) => new Date(s.t).toDateString() === new Date().toDateString());
+      const top = hero(ms, L, ev, match, doneToday); drawn = Date.now();
       const recs = Object.values(L.reduce((a, s) => { s.exos.forEach((x) => { const b = bestOf(L, x.id); if (b) a[x.id] = { id: x.id, ...b }; }); return a; }, {})).sort((a, b) => b.date - a.date).slice(0, 4);
-      el.innerHTML = `<div class="kicker">Séance</div><h1>${doneToday ? 'Séance faite. Respect.' : 'Prêt à t’entraîner ?'}</h1>
-        <div class="card s-hero"><div class="kicker">${ev ? `Aujourd'hui · ${esc(ev.h)}` : 'Aujourd’hui'}</div><h2>${ev ? esc(ev.t || 'Séance') : doneToday ? 'Repos bien mérité' : 'Rien de prévu, mais rien ne t’arrête'}</h2>
-          <button class="big on" id="sGo">${play} ${match ? 'Lancer ' + esc(match.t) : 'Lancer une séance'}</button></div>
+      el.innerHTML = `<div class="kicker">Séance</div><h1>${doneToday ? 'Séance faite. Respect.' : top.repos ? 'Prêt à récupérer ?' : 'Prêt à t’entraîner ?'}</h1>
+        <div class="card s-hero" id="sTop">${top.html}</div>
         <div class="ag-row" style="margin:6px 0 10px"><h2>Mes séances</h2><button class="chip add" id="sNew">${plus} Créer</button></div>
         ${ms.length ? `<div class="s-cards">${ms.map((m) => `<button class="card s-mcard" data-m="${m.id}"><b>${esc(m.t)}</b><small>${m.x.length} exos · ${dureeOf(m)} min</small>
           <div class="s-gs">${groupsOf(m).slice(0, 4).map((g) => `<i>${GN[g]}</i>`).join('')}</div></button>`).join('')}</div>`
@@ -277,7 +309,12 @@ export default {
         <button type="button" class="card ph-cta" id="sPhotos"></button>`;
       const c = el.querySelector('#sPhotos'), refresh = () => photoCard(c);
       c.addEventListener('click', () => openPhotos(refresh)); refresh();
-      el.querySelector('#sGo').onclick = () => (match ? startLive(match) : choisir());
+      el.querySelector('#sTop').onclick = (e) => {
+        if (e.target.closest('[data-voir]')) apercu(top.go, !ms.includes(top.go));
+        if (e.target.closest('[data-go]')) startLive(match);
+        if (e.target.closest('[data-alt]')) startLive(top.alt);
+        if (e.target.closest('[data-libre]')) choisir();
+      };
       el.querySelector('#sNew').onclick = () => editeur();
       el.querySelector('#sCat').onclick = () => catalogue();
       el.querySelector('#sProg').onclick = programmes;
@@ -286,6 +323,8 @@ export default {
       el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => apercu(ms.find((m) => m.id === b.dataset.m)); });
     };
     draw(); addEventListener('muscu:data', draw);
+    // le conseil dépend de l'heure : on le recalcule quand l'app revient au premier plan
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - drawn > 10 * 6e4) draw(); });
     resumeLive();
   },
 };

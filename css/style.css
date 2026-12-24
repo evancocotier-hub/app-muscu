@@ -883,7 +883,21 @@ html[data-rot=r]{--top:max(env(safe-area-inset-right,0px),12px);--bot:14px}
 .neige-cap{position:absolute;left:0;top:0;pointer-events:none}
 .guirlande{position:absolute;left:0;right:0;top:calc(var(--top) + 2px);pointer-events:none}
 .guirlande svg{display:block;width:100%;overflow:visible}
-.gl-h{opacity:.25;animation:gl-h 3s ease-in-out var(--d) infinite alternate}
-@keyframes gl-h{to{opacity:.8}}
-.app.noel .page.home{position:relative;padding-top:calc(var(--top) + 54px)}
-@media(prefers-reduced-motion:reduce){.gl-h{animation:none;opacity:.3}}
+.guirlande{color:rgba(255,255,255,.38);transform-origin:50% 0;animation:gl-b 7s ease-in-out infinite alternate}
+.page.home .guirlande{color:#3b2a25}
+.gl-l{animation:gl-l 2.4s ease-in-out var(--d) infinite}
+.gl-h{opacity:.9}
+@keyframes gl-l{0%,55%,100%{opacity:.42}20%,35%{opacity:1}}
+@keyframes gl-b{from{transform:rotate(-.5deg)}to{transform:rotate(.5deg)}}
+.app.noel .page{position:relative;padding-top:calc(var(--top) + 54px)}
+.neige-live{z-index:-1}
+.app.noel .lv-body,.app.noel .lv-set{position:relative}
+/* les flocons passent derrière les séries, jamais à travers les chiffres */
+.app.noel .lv-set::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:15px;background:#34191c}
+/* la barre de progression de la séance devient une guirlande : une ampoule s'allume par exercice fini */
+.app.noel .lv-prog i{height:6px;border-radius:4px;--l:#E9B44C}
+.app.noel .lv-prog i:nth-child(3n+2){--l:#FF4A2B}
+.app.noel .lv-prog i:nth-child(3n){--l:#74B27A}
+.app.noel .lv-prog i.done{background:var(--l);box-shadow:0 0 9px var(--l)}
+.app.noel .lv-prog i.cur{background:var(--l);animation:gl-l 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.guirlande,.gl-l,.app.noel .lv-prog i.cur{animation:none}}

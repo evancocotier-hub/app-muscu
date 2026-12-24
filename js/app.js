@@ -182,6 +182,7 @@ nav.classList.add('click');
 tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
 // Sur ordinateur : flèches du clavier et cliquer-glisser
 addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea')) return; // les flèches servent alors à déplacer le curseur
   if (e.key === 'ArrowRight') go(cur + 1);
   if (e.key === 'ArrowLeft') go(cur - 1);
 });

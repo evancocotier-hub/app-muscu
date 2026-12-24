@@ -37,6 +37,10 @@ function open() {
     el = document.createElement('div'); el.className = 'live';
     document.getElementById('app').appendChild(el);
     el.addEventListener('click', onClick);
+    el.addEventListener('input', onType);
+    el.addEventListener('focusin', (e) => { const f = e.target; if (f.dataset.in) setTimeout(() => { if (document.activeElement === f) f.setSelectionRange(0, f.value.length); }, 0); });
+    el.addEventListener('focusout', (e) => { if (e.target.dataset.in && S) syncSets(); });
+    el.addEventListener('keydown', (e) => { if (e.target.dataset.in && e.key === 'Enter') e.target.blur(); });
   }
   requestAnimationFrame(() => el.classList.add('open'));
   try { navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {}); } catch {}
@@ -56,12 +60,17 @@ function top(label) {
     <div class="lv-prog">${['echauf', ...S.exos.map((_, k) => k), 'calme'].map((p, k) => `<i class="${(p === 'echauf' && i >= 0) || (typeof p === 'number' && p < i) || (p === 'calme' && S.phase === 'fin') ? 'done' : (p === 'echauf' && S.phase === 'echauf') || p === i || (p === 'calme' && S.phase === 'calme') ? 'cur' : ''}"></i>`).join('')}</div>`;
 }
 let lastKey = '';
-function draw() {
+// Position de la liste des séries dans la page, pour la garder sous le doigt quand le contenu au-dessus change
+const setsTop = () => el.querySelector('.lv-sets')?.offsetTop ?? 0;
+function draw(anchor = false) {
   if (!S) return;
   const f = { echauf: drawEchauf, exo: drawExo, calme: drawCalme, fin: drawFin }[S.phase];
   const k = S.phase + S.i, y = el.querySelector('.lv-body')?.scrollTop || 0;
+  const same = k === lastKey, y0 = setsTop(), img = same && el.querySelector('.lv-demo img');
   el.innerHTML = f() + (S.rest ? drawRest() : '');
-  const same = k === lastKey, bd = el.querySelector('.lv-body'); if (bd) bd.scrollTop = same ? y : 0; lastKey = k;
+  // on garde l'image déjà chargée : une nouvelle aurait une hauteur nulle un instant, et la page remonterait
+  const img2 = img && el.querySelector('.lv-demo img'); if (img2 && img2.src === img.src) img2.replaceWith(img);
+  const bd = el.querySelector('.lv-body'); if (bd) bd.scrollTop = same ? y + (anchor ? setsTop() - y0 : 0) : 0; lastKey = k;
   if (S.phase === 'exo') { const svg = el.querySelector('.anat'); if (svg) { const e = EXO[S.exos[S.i].id]; light(svg, e.p, e.s); zoom(svg, e.p, 18, same); } }
 }
 function groupsWorked() { return [...new Set(S.exos.map((x) => EXO[x.id].g))]; }
@@ -86,6 +95,8 @@ function demoCard(x, e) {
     ${open ? `${dm.html}${pr ? `<p class="lv-pr">${pr}</p>` : ''}<div class="lv-dl"><small>Les clés</small>${e.c.map((c) => `<p>${esc(c)}</p>`).join('')}</div>
     <div class="lv-dl err"><small>À éviter</small>${(ERREURS[dm.k] || []).map((c) => `<p>${c}</p>`).join('')}</div>` : ''}</div>`;
 }
+const kgVal = (s, e) => (s.kg ? fmtKg(s.kg) : e.m === 'C' ? '' : '0');
+const kgUnit = (s, e) => (s.kg || e.m !== 'C' ? (e.m === 'H' ? 'kg/hal.' : 'kg') : '');
 function drawExo() {
   const x = S.exos[S.i], e = EXO[x.id], L = logs(), best = bestOf(L, x.id), pair = x.ss ? S.exos[S.i + 1] : S.i > 0 && S.exos[S.i - 1].ss ? S.exos[S.i - 1] : null;
   const st = STEP[e.m] || 2.5, next = x.sets.findIndex((s) => !s.ok && !s.skip);
@@ -98,8 +109,8 @@ function drawExo() {
     ${msg ? `<div class="lv-coach t-${msg.type}"><b>Coach</b>${esc(msg.txt)}</div>` : x.sug ? `<div class="lv-coach t-info"><b>Coach</b>${esc(x.sug)}</div>` : ''}
     <div class="lv-sets">${x.sets.map((s, k) => { const lab = s.wu ? 'Appr.' : ++wn; return `<div class="lv-set ${s.ok ? 'ok' : ''} ${s.skip ? 'skip' : ''} ${k === next ? 'cur' : ''} ${s.wu ? 'wu' : ''}">
       <span class="n">${lab}</span>
-      <div class="v"><button data-kg="${k}" data-d="-${st}">−</button><b>${s.kg ? fmtKg(s.kg) : e.m === 'C' ? 'PDC' : '0'}<small>${s.kg || e.m !== 'C' ? (e.m === 'H' ? 'kg/hal.' : 'kg') : ''}</small></b><button data-kg="${k}" data-d="${st}">+</button></div>
-      <div class="v"><button data-rp="${k}" data-d="-1">−</button><b>${s.reps}<small>reps</small></b><button data-rp="${k}" data-d="1">+</button></div>
+      <div class="v"><button data-kg="${k}" data-d="-${st}">−</button><b><input data-in="kg" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="${e.m === 'C' ? 'PDC' : '0'}" value="${kgVal(s, e)}" aria-label="Poids de la série"><small>${kgUnit(s, e)}</small></b><button data-kg="${k}" data-d="${st}">+</button></div>
+      <div class="v"><button data-rp="${k}" data-d="-1">−</button><b><input data-in="reps" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${s.reps}" aria-label="Nombre de répétitions"><small>reps</small></b><button data-rp="${k}" data-d="1">+</button></div>
       <button class="ck" data-ok="${k}" aria-label="Valider la série">${check}</button></div>`; }).join('')}</div>
     <div class="lv-tools"><button class="chip" data-a="addset">+ Une série</button>${next >= 0 ? '<button class="chip" data-a="skip">Sauter une série</button>' : ''}${e.m === 'B' ? '<button class="chip" data-a="disc">Disques</button>' : ''}</div>
     <div class="lv-disc" id="lvDisc" hidden></div>
@@ -148,13 +159,12 @@ function onClick(ev) {
   if (d.a === 'demo') { const x0 = S.exos[S.i], o = S.demo && S.demo.i === S.i ? S.demo.open : !x0.sets.some((s) => s.ok); S.demo = { i: S.i, open: !o }; }
   if (d.a === 'crea') { store.set('creatine', { ...(store.get('creatine') || {}), [day0()]: new Date().toTimeString().slice(0, 5) }); dispatchEvent(new CustomEvent('muscu:data')); }
   if (d.a === 'go') { S.phase = 'exo'; S.i = 0; }
-  if (d.kg) { const s = x.sets[+d.kg]; s.kg = Math.max(0, Math.round((s.kg + +d.d) * 100) / 100); propagate(x, +d.kg, 'kg'); }
-  if (d.rp) { const s = x.sets[+d.rp]; s.reps = Math.max(1, s.reps + +d.d); propagate(x, +d.rp, 'reps'); }
+  if (d.kg) { const s = x.sets[+d.kg]; s.kg = Math.max(0, Math.round((s.kg + +d.d) * 100) / 100); propagate(x, +d.kg, 'kg'); save(); syncSets(); return; }
+  if (d.rp) { const s = x.sets[+d.rp]; s.reps = Math.max(1, s.reps + +d.d); propagate(x, +d.rp, 'reps'); save(); syncSets(); return; }
   if (d.ok) validate(+d.ok);
   if (d.a === 'skip') { const k = x.sets.findIndex((s) => !s.ok && !s.skip); if (k >= 0) { x.sets[k].skip = true; S.msg = { i: S.i, type: 'down', txt: pick(SAUT) }; } }
   if (d.a === 'addset') { const l = x.sets[x.sets.length - 1]; x.sets.push({ kg: l.kg, reps: l.reps, ok: false }); }
-  if (d.a === 'disc') { const box = el.querySelector('#lvDisc'), k = Math.max(0, x.sets.findIndex((s) => !s.ok)), kg = x.sets[k]?.kg || 20, r = disques(kg);
-    box.hidden = !box.hidden; box.innerHTML = `<b>${fmtKg(kg)} kg</b> = barre de 20 kg + de chaque côté : ${r.out.length ? r.out.map((p) => `<i class="pl p${String(p).replace('.', '')}">${fmtKg(p)}</i>`).join('') : 'rien, la barre seule'}${r.reste ? ` <small>(il reste ${fmtKg(r.reste)} kg à répartir)</small>` : ''}`; save(); return; }
+  if (d.a === 'disc') { const box = el.querySelector('#lvDisc'); box.hidden = !box.hidden; syncSets(); save(); return; }
   if (d.a === 'prev') { S.i--; S.rest = null; }
   if (d.a === 'next') { S.rest = null; if (S.i < S.exos.length - 1) S.i++; else S.phase = 'calme'; }
   if (d.a === 'r30') S.rest.end += 30e3, S.rest.tot += 30;
@@ -165,7 +175,36 @@ function onClick(ev) {
   if (d.tag) { S.tags = S.tags || []; S.tags = S.tags.includes(d.tag) ? S.tags.filter((t) => t !== d.tag) : [...S.tags, d.tag]; }
   if (d.a === 'save') return finish();
   const com = el.querySelector('#lvCom'); if (com) S.com = com.value;
-  save(); draw();
+  save(); draw(!!b.closest('.lv-sets,.lv-tools'));
+}
+function discHtml(x) {
+  const kg = x.sets.find((s) => !s.ok)?.kg || 20, r = disques(kg);
+  return `<b>${fmtKg(kg)} kg</b> = barre de 20 kg + de chaque côté : ${r.out.length ? r.out.map((p) => `<i class="pl p${String(p).replace('.', '')}">${fmtKg(p)}</i>`).join('') : 'rien, la barre seule'}${r.reste ? ` <small>(il reste ${fmtKg(r.reste)} kg à répartir)</small>` : ''}`;
+}
+// Remet les poids et les reps à jour sur place, sans redessiner la page (sauf le champ en cours de saisie)
+function syncSets(typing = null) {
+  if (S.phase !== 'exo') return;
+  const x = S.exos[S.i], e = EXO[x.id];
+  el.querySelectorAll('[data-in]').forEach((f) => {
+    const s = x.sets[+f.dataset.k]; if (!s) return;
+    if (f !== typing) f.value = f.dataset.in === 'kg' ? kgVal(s, e) : s.reps;
+    if (f.dataset.in === 'kg') f.nextElementSibling.textContent = kgUnit(s, e);
+  });
+  const box = el.querySelector('#lvDisc'); if (box && !box.hidden) box.innerHTML = discHtml(x);
+}
+// Saisie au clavier : virgule ou point, une valeur illisible est ignorée et l'ancienne revient en quittant le champ
+function onType(ev) {
+  const f = ev.target, k = +f.dataset.k; if (!f.dataset.in || !S) return;
+  const x = S.exos[S.i], s = x.sets[k], t = f.value.trim().replace(',', '.');
+  if (f.dataset.in === 'kg') {
+    const bw = t === '' && EXO[x.id].m === 'C'; // champ vidé = poids du corps
+    if (!bw && !/^(\d+\.?\d*|\.\d+)$/.test(t)) return;
+    s.kg = bw ? 0 : Math.min(999, Math.round(+t * 100) / 100); propagate(x, k, 'kg');
+  } else {
+    if (!/^\d+$/.test(t) || +t < 1) return;
+    s.reps = +t; propagate(x, k, 'reps');
+  }
+  save(); syncSets(f);
 }
 function confirmQuit(b) {
   if (b.dataset.sure) return true;

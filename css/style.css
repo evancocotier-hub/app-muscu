@@ -668,6 +668,7 @@ button.card:active{transform:scale(.985)}
 .lv-set .v input::placeholder{color:inherit;opacity:1;font-size:14px}.lv-set .v input:focus{background:rgba(var(--fg),.16);box-shadow:0 0 0 2px var(--a)}
 .lv-set .v b{flex:1;font-size:17px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.05}.lv-set .v small{display:block;margin-top:3px;font-size:10.5px;color:var(--mute);font-weight:600}
 .lv-set .ck{width:48px;height:48px;border-radius:14px;background:rgba(var(--fg),.08);display:grid;place-items:center;color:var(--mute)}.lv-set .ck svg{width:22px;height:22px}
+.lv-set .same{grid-column:2/-1;min-height:38px;border-radius:11px;background:rgba(var(--ar),.22);color:var(--tx);font-size:13.5px;font-weight:700}.lv-set .same[hidden]{display:none}
 .lv-set.ok .ck{background:var(--bonne);color:#10131a}
 .lv-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .lv-disc{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);font-size:14px;line-height:2;margin-bottom:12px}

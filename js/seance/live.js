@@ -111,7 +111,8 @@ function drawExo() {
       <span class="n">${lab}</span>
       <div class="v"><button data-kg="${k}" data-d="-${st}">−</button><b><input data-in="kg" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="${e.m === 'C' ? 'PDC' : '0'}" value="${kgVal(s, e)}" aria-label="Poids de la série"><small>${kgUnit(s, e)}</small></b><button data-kg="${k}" data-d="${st}">+</button></div>
       <div class="v"><button data-rp="${k}" data-d="-1">−</button><b><input data-in="reps" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${s.reps}" aria-label="Nombre de répétitions"><small>reps</small></b><button data-rp="${k}" data-d="1">+</button></div>
-      <button class="ck" data-ok="${k}" aria-label="Valider la série">${check}</button></div>`; }).join('')}</div>
+      <button class="ck" data-ok="${k}" aria-label="Valider la série">${check}</button>
+      <button class="same" data-same="${k}" ${canSame(x, k) ? '' : 'hidden'}>${sameTxt(s)}</button></div>`; }).join('')}</div>
     <div class="lv-tools"><button class="chip" data-a="addset">+ Une série</button>${next >= 0 ? '<button class="chip" data-a="skip">Sauter une série</button>' : ''}${e.m === 'B' ? '<button class="chip" data-a="disc">Disques</button>' : ''}</div>
     <div class="lv-disc" id="lvDisc" hidden></div>
   </div><div class="lv-foot duo"><button class="big" data-a="prev" ${S.i ? '' : 'disabled'}>Précédent</button><button class="big on" data-a="next">${S.i < S.exos.length - 1 ? 'Exo suivant' : 'Retour au calme'}</button></div>`;
@@ -159,7 +160,8 @@ function onClick(ev) {
   if (d.a === 'demo') { const x0 = S.exos[S.i], o = S.demo && S.demo.i === S.i ? S.demo.open : !x0.sets.some((s) => s.ok); S.demo = { i: S.i, open: !o }; }
   if (d.a === 'crea') { store.set('creatine', { ...(store.get('creatine') || {}), [day0()]: new Date().toTimeString().slice(0, 5) }); dispatchEvent(new CustomEvent('muscu:data')); }
   if (d.a === 'go') { S.phase = 'exo'; S.i = 0; }
-  if (d.kg) { const s = x.sets[+d.kg]; s.kg = Math.max(0, Math.round((s.kg + +d.d) * 100) / 100); propagate(x, +d.kg, 'kg'); save(); syncSets(); return; }
+  if (d.kg) { const s = x.sets[+d.kg]; s.kg = Math.max(0, Math.round((s.kg + +d.d) * 100) / 100); S.same = { i: S.i, k: +d.kg }; save(); syncSets(); return; }
+  if (d.same) { propagate(x, +d.same, 'kg'); S.same = null; save(); syncSets(); return; }
   if (d.rp) { const s = x.sets[+d.rp]; s.reps = Math.max(1, s.reps + +d.d); propagate(x, +d.rp, 'reps'); save(); syncSets(); return; }
   if (d.ok) validate(+d.ok);
   if (d.a === 'skip') { const k = x.sets.findIndex((s) => !s.ok && !s.skip); if (k >= 0) { x.sets[k].skip = true; S.msg = { i: S.i, type: 'down', txt: pick(SAUT) }; } }
@@ -190,6 +192,7 @@ function syncSets(typing = null) {
     if (f !== typing) f.value = f.dataset.in === 'kg' ? kgVal(s, e) : s.reps;
     if (f.dataset.in === 'kg') f.nextElementSibling.textContent = kgUnit(s, e);
   });
+  el.querySelectorAll('[data-same]').forEach((b) => { const k = +b.dataset.same; b.hidden = !canSame(x, k); b.textContent = sameTxt(x.sets[k]); });
   const box = el.querySelector('#lvDisc'); if (box && !box.hidden) box.innerHTML = discHtml(x);
 }
 // Saisie au clavier : virgule ou point, une valeur illisible est ignorée et l'ancienne revient en quittant le champ
@@ -199,7 +202,7 @@ function onType(ev) {
   if (f.dataset.in === 'kg') {
     const bw = t === '' && EXO[x.id].m === 'C'; // champ vidé = poids du corps
     if (!bw && !/^(\d+\.?\d*|\.\d+)$/.test(t)) return;
-    s.kg = bw ? 0 : Math.min(999, Math.round(+t * 100) / 100); propagate(x, k, 'kg');
+    s.kg = bw ? 0 : Math.min(999, Math.round(+t * 100) / 100); S.same = { i: S.i, k };
   } else {
     if (!/^\d+$/.test(t) || +t < 1) return;
     s.reps = +t; propagate(x, k, 'reps');
@@ -211,8 +214,11 @@ function confirmQuit(b) {
   b.dataset.sure = '1'; b.classList.add('sure'); b.textContent = 'Quitter ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.classList.remove('sure'); b.textContent = '×'; } }, 2500);
   return false;
 }
-// Un poids changé se reporte sur les séries suivantes pas encore faites
-function propagate(x, k, f) { for (let j = k + 1; j < x.sets.length; j++) if (!x.sets[j].ok && !x.sets[j].wu && !x.sets[k].wu) x.sets[j][f] = x.sets[k][f]; }
+// Séries suivantes pas encore faites : les reps s'y reportent toutes seules, le poids quand on touche « aux séries suivantes »
+const after = (x, k) => (x.sets[k].wu ? [] : x.sets.slice(k + 1).filter((s) => !s.ok && !s.skip && !s.wu));
+function propagate(x, k, f) { after(x, k).forEach((s) => { s[f] = x.sets[k][f]; }); }
+const canSame = (x, k) => !!S.same && S.same.i === S.i && S.same.k === k && after(x, k).some((s) => s.kg !== x.sets[k].kg);
+const sameTxt = (s) => `Mettre ${s.kg ? fmtKg(s.kg) + ' kg' : 'le même poids'} aux séries suivantes`;
 function validate(k) {
   const x = S.exos[S.i], s = x.sets[k];
   if (s.ok) { s.ok = false; return; }

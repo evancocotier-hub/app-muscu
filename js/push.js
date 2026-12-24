@@ -7,12 +7,12 @@ import { eventsOn, key, today, addDays, poidsActuel, profil, setProfil } from '.
 export const SERVEUR = 'https://muscu-rappels.evancocotier.workers.dev';
 
 const ID = 'muscu.pushid', SIG = 'muscu.pushsig';
-const uid = () => {
+export const uid = () => {
   let id = localStorage.getItem(ID);
   if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 20); localStorage.setItem(ID, id); }
   return id;
 };
-export const prefs = () => ({ seance: true, eau: true, crea: true, ...(profil().rappels || {}) });
+export const prefs = () => ({ seance: true, eau: true, crea: true, repos: true, ...(profil().rappels || {}) });
 export const setPrefs = (p) => setProfil({ rappels: { ...prefs(), ...p } });
 
 const ios = /iP(hone|ad|od)/.test(navigator.userAgent);

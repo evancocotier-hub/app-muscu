@@ -29,3 +29,14 @@ En haut de la page du Worker, il y a une adresse du type `https://audax-rappels.
 Ouvre-la : tu dois lire « AUDAX rappels : en ligne. ». Envoie-moi cette adresse, je la branche dans l'app.
 
 Si un écran ne ressemble pas à ce qui est écrit, fais une capture et envoie-la, je t'oriente.
+
+
+# Ajouter la notif de fin de repos (gratuit)
+
+Le Worker doit déjà tourner (étapes ci-dessus). Dans l'ordre :
+
+1. **La file d'attente** : menu **Storage & Databases** puis **Queues**, **Create queue**, nom `repos`.
+2. **Le lien** : Worker `muscu-rappels`, onglet **Bindings**, **Add binding**, **Queue**. Variable name : `REPOS` (majuscules), queue : `repos`.
+3. **Le code** : **Edit code**, tout remplacer par `serveur/worker.js` (branche main), **Deploy**.
+4. **Le réveil** : retour dans **Queues**, file `repos`, **Settings**, **Consumers**, **Add consumer**, type Worker, choisir `muscu-rappels`.
+5. Vérifier : https://muscu-rappels.evancocotier.workers.dev affiche « Fin du repos : branchée ».

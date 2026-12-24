@@ -1,3 +1,5 @@
+import { noelActif } from '../noel.js';
+import { NOEL } from '../messages.js';
 import { SANTE } from '../citations.js';
 import { icons } from '../icons.js';
 import { check, wheel, initWheels, chips, initChips } from '../ui.js';
@@ -61,8 +63,8 @@ export default {
         if (n <= 4) return tirer('eau.dep2', EAU.depasse[1]);
         return tirer('eau.dep3', [...EAU.depasse[1], ...EAU.depasse[2]]);
       }
-      if (ml >= 1000) return tirer('eau.gros', EAU.gros);
-      if (!before) return tirer('eau.premier', EAU.premier);
+      if (ml >= 1000) return tirer('eau.gros', noelActif() ? [...EAU.gros, ...NOEL.eau] : EAU.gros);
+      if (!before) return tirer('eau.premier', noelActif() ? [...EAU.premier, ...NOEL.eau] : EAU.premier);
       return '';
     }
     function addEau(ml) {

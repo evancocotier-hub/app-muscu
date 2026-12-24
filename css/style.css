@@ -658,14 +658,17 @@ button.card:active{transform:scale(.985)}
 .lv-coach b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-bottom:2px}
 .lv-coach.t-up,.lv-coach.t-record{border-color:var(--bonne)}.lv-coach.t-record{background:rgba(94,224,168,.14)}.lv-coach.t-down{border-color:var(--a);background:rgba(var(--ar),.12)}
 .lv-sets{display:flex;flex-direction:column;gap:8px}
-.lv-set{display:grid;grid-template-columns:34px 1fr 1fr 48px;gap:8px;align-items:center;padding:8px;border-radius:16px;background:rgba(var(--fg),.05);border:1.5px solid transparent;transition:all .25s}
+.lv-set{display:grid;grid-template-columns:30px 1.3fr 1fr 48px;gap:8px;align-items:center;padding:8px;border-radius:16px;background:rgba(var(--fg),.05);border:1.5px solid transparent;transition:all .25s}
 .lv-set.cur{border-color:rgba(var(--ar),.6);background:rgba(var(--ar),.1)}
 .lv-set.ok{background:rgba(94,224,168,.1)}.lv-set.skip{opacity:.35}.lv-set.wu{opacity:.75}
 .lv-set .n{font-weight:800;text-align:center;color:var(--mute);font-size:13px}
 .lv-set .v{display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.22);border-radius:12px;padding:3px}
 .lv-set .v button{width:32px;height:38px;border-radius:9px;font-size:18px;font-weight:700;color:var(--mute)}
-.lv-set .v b{font-size:17px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.05}.lv-set .v small{display:block;font-size:10.5px;color:var(--mute);font-weight:600}
+.lv-set .v input{display:block;width:100%;height:24px;padding:0;border:0;border-radius:7px;background:rgba(var(--fg),.09);color:inherit;font:inherit;font-variant-numeric:tabular-nums;text-align:center;outline:none}
+.lv-set .v input::placeholder{color:inherit;opacity:1;font-size:14px}.lv-set .v input:focus{background:rgba(var(--fg),.16);box-shadow:0 0 0 2px var(--a)}
+.lv-set .v b{flex:1;font-size:17px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.05}.lv-set .v small{display:block;margin-top:3px;font-size:10.5px;color:var(--mute);font-weight:600}
 .lv-set .ck{width:48px;height:48px;border-radius:14px;background:rgba(var(--fg),.08);display:grid;place-items:center;color:var(--mute)}.lv-set .ck svg{width:22px;height:22px}
+.lv-set .same{grid-column:2/-1;min-height:38px;border-radius:11px;background:rgba(var(--ar),.22);color:var(--tx);font-size:13.5px;font-weight:700}.lv-set .same[hidden]{display:none}
 .lv-set.ok .ck{background:var(--bonne);color:#10131a}
 .lv-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .lv-disc{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);font-size:14px;line-height:2;margin-bottom:12px}
@@ -812,7 +815,7 @@ button.card:active{transform:scale(.985)}
 .ob .ob-in:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 4px rgba(var(--ar),.22)}
 .ob-logo{background:linear-gradient(135deg,#FF6A3D,var(--a))}
 /* Fenêtres (feuilles, menus, bulles coach) : toujours en thème sombre Velours, lisibles quelle que soit la page */
-.sheet-card,.coach-card,.pmenu-card{--fg:255,255,255;--tx:#F5EEE6;--mute:#C9B8AA;--a2:#FF9A80;--m:#D9A8C9;--mr:217,168,201;--line:rgba(255,255,255,.1);--gl:rgba(255,255,255,.06);color:var(--tx)}
+.live,.sheet-card,.coach-card,.pmenu-card{--fg:255,255,255;--tx:#F5EEE6;--mute:#C9B8AA;--a2:#FF9A80;--m:#D9A8C9;--mr:217,168,201;--line:rgba(255,255,255,.1);--gl:rgba(255,255,255,.06);color:var(--tx)}
 .sheet-card{background:linear-gradient(170deg,#43302b,#2a1d1a)}
 .coach-card{background:linear-gradient(170deg,#48332d,#2c1f1b)}
 .pmenu-card{background:rgba(52,36,31,.94)}
@@ -888,3 +891,65 @@ html[data-rot=r]{--top:max(env(safe-area-inset-right,0px),12px);--bot:14px}
 @keyframes bm-in{from{opacity:0;transform:translateY(14px)}}
 @keyframes bm-trait{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.bm-bloc,.bm-courbe path{animation:none}}
+/* Ambiance de Noël (js/noel.js) */
+.neige{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.neige-front{z-index:4}
+.neige-front.dessus{z-index:60}
+.app.noel .fx{display:none}
+.app.noel .inner{position:relative}
+.neige-lay{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.neige-nav{z-index:6}
+.neige-cap{position:absolute;left:0;top:0;pointer-events:none}
+.guirlande{position:absolute;left:0;right:0;top:calc(var(--top) + 2px);pointer-events:none}
+.guirlande svg{display:block;width:100%;overflow:visible}
+.guirlande{color:rgba(255,255,255,.38);transform-origin:50% 0;animation:gl-b 7s ease-in-out infinite alternate}
+.page.home .guirlande{color:#3b2a25}
+.gl-l{animation:gl-l 2.4s ease-in-out var(--d) infinite}
+.gl-h{opacity:.9}
+@keyframes gl-l{0%,55%,100%{opacity:.42}20%,35%{opacity:1}}
+@keyframes gl-b{from{transform:rotate(-.5deg)}to{transform:rotate(.5deg)}}
+.app.noel .page{position:relative;padding-top:calc(var(--top) + 54px)}
+.neige-live{z-index:-1}
+.app.noel .lv-body,.app.noel .lv-set{position:relative}
+/* les flocons passent derrière les séries, jamais à travers les chiffres */
+.app.noel .lv-set::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:15px;background:#34191c}
+/* la barre de progression de la séance devient une guirlande : une ampoule s'allume par exercice fini */
+.app.noel .lv-prog i{height:6px;border-radius:4px;--l:#E9B44C}
+.app.noel .lv-prog i:nth-child(3n+2){--l:#FF4A2B}
+.app.noel .lv-prog i:nth-child(3n){--l:#74B27A}
+.app.noel .lv-prog i.done{background:var(--l);box-shadow:0 0 9px var(--l)}
+.app.noel .lv-prog i.cur{background:var(--l);animation:gl-l 1.8s ease-in-out infinite}
+/* sapin, boule à neige, cadeau, bouteille (js/noel-deco.js) */
+.sapin{display:block;width:100%;overflow:visible}
+.sapin .bou{fill:rgba(255,255,255,.13);stroke:rgba(255,255,255,.28);stroke-width:.6}
+.sapin .hal{fill:var(--c);opacity:0}
+.sapin .on .bou{fill:var(--c);stroke:none}
+.sapin .on .hal{opacity:.26;animation:gl-h 1.8s ease-in-out var(--d) infinite alternate}
+.sapin .new .bou{transform-box:fill-box;transform-origin:center;animation:bou-in .7s .35s cubic-bezier(.2,1.6,.4,1) backwards}
+.sapin .etoile{fill:rgba(255,255,255,.2)}
+.sapin.fin .etoile{fill:#F2C767;filter:drop-shadow(0 0 6px #F2C767);transform-box:fill-box;transform-origin:center;animation:bou-in .9s .5s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes gl-h{from{opacity:.12}to{opacity:.36}}
+@keyframes bou-in{from{transform:scale(0)}}
+.app.noel .lv-ring{margin-bottom:66px}
+.app.noel .lv-ring>div{inset:auto 13% -66px;height:86px;border-radius:14px 14px 24px 24px;background:linear-gradient(180deg,#6b4030,#3f251c);border-top:2px solid #D9A441;box-shadow:0 18px 30px -14px #000;gap:0;z-index:2}
+.app.noel .lv-ring b{font-size:46px;line-height:1.05}
+.globe{position:absolute;inset:7.5%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 34% 26%,rgba(190,215,240,.3),rgba(70,100,140,.24) 55%,rgba(20,34,58,.5))}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%}
+.globe .g-sap{position:absolute;left:21%;right:21%;top:12%}
+.app.noel .globe svg{transform:none;height:auto}
+.nf{display:flex;gap:14px;align-items:center}
+.nf-s{flex:0 0 36%}
+.nf-d{flex:1;display:flex;flex-direction:column}
+.nf-d>small{color:var(--mute);font-size:13px}
+.nf-c{align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px;padding:0;font-weight:700;font-size:14px;color:var(--tx)}
+.nf-c svg{width:92px;overflow:visible;animation:paq 2.6s ease-in-out infinite}
+.nf-c .couv{transform-box:fill-box;transform-origin:90% 100%;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s}
+.nf.ouvert .nf-c svg{animation:none}
+.nf.ouvert .couv{transform:translate(12px,-34px) rotate(38deg);opacity:0}
+@keyframes paq{0%,70%,100%{transform:none}76%{transform:rotate(-4deg)}84%{transform:rotate(4deg)}92%{transform:rotate(-2deg)}}
+.nf-m{margin:12px 0 0;font-size:16px;font-weight:600;line-height:1.4;animation:tin2 .5s cubic-bezier(.2,.8,.2,1)}
+.nf-m small,.nf-m b,.nf-m span{display:block}
+.nf-m small{color:var(--mute);font-size:12.5px}.nf-m b{font-size:22px;color:#F2C767}
+@keyframes tin2{from{opacity:0;transform:translateY(8px)}}
+.n-coach .n-noel{margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(var(--fg),.12)}
+@media(prefers-reduced-motion:reduce){.sapin *,.nf-c svg,.guirlande,.gl-l,.app.noel .lv-prog i.cur{animation:none}}

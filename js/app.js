@@ -210,6 +210,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   if (navigator.serviceWorker.controller) { let r = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!r) { r = 1; location.reload(); } }); }
 }
 import('./push.js').catch(() => {});
+import('./noel.js').then((m) => m.initNoel()).catch(() => {});
 
 // Petite vibration au toucher : vibrate() sur Android ; sur iPhone (iOS 18+), l'astuce de l'interrupteur natif
 {

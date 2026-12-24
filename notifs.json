@@ -86,5 +86,17 @@
       "Créatine maintenant, record ce soir. C'est une théorie, mais on y croit.",
       "Ta créatine, puis ton sac, puis la salle vers {h}. Dans cet ordre."
     ]
+  },
+  "repos": {
+    "titres": [
+      "Repos terminé",
+      "Fin du repos, on y retourne",
+      "Repos terminé. Au boulot.",
+      "Pose Insta, la barre t’attend",
+      "Debout, champion"
+    ],
+    "textes": [
+      "La barre t’attend."
+    ]
   }
 }

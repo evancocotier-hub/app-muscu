@@ -1,6 +1,7 @@
-// AUDAX · serveur de rappels (Cloudflare Worker, offre gratuite)
+// BINÔME · serveur de rappels (Cloudflare Worker, offre gratuite)
 // Un seul fichier, aucune dépendance. À coller tel quel dans l'éditeur Cloudflare.
-// Besoins : une base KV liée sous le nom KV, et un déclencheur Cron « */15 * * * * ».
+// Besoins : une base KV liée sous le nom KV, un déclencheur Cron « */15 * * * * »,
+// et une file d'attente (Queue) liée sous le nom REPOS, que ce même Worker consomme (fin du repos).
 // Les clés de notification (VAPID) sont créées toutes seules au premier appel et gardées dans la KV.
 
 const MSG_URL = 'https://evancocotier-hub.github.io/app-muscu/notifs.json'; // les phrases, modifiables sans toucher au serveur
@@ -29,6 +30,17 @@ export default {
         if (!ids.includes(b.id)) { ids.push(b.id); await env.KV.put('users', JSON.stringify(ids)); }
         return json({ ok: true });
       }
+      if (req.method === 'POST' && url.pathname === '/repos') {
+        if (!env.REPOS) return json({ error: 'file REPOS absente' }, 503);
+        const b = await req.json(), recu = Date.now();
+        if (!okId(b.id) || !okId(b.r)) return json({ error: 'id' }, 400);
+        if (b.stop) { await env.KV.put(`stop:${b.id}:${b.r}`, '1', { expirationTtl: 3600 }); return json({ ok: true }); }
+        if (!(b.dans > 0 && b.dans <= REPOS_MAX)) return json({ error: 'durée' }, 400);
+        if (!(await env.KV.get('u:' + b.id, 'json'))?.sub) return json({ error: 'pas abonné' }, 404);
+        await env.REPOS.send({ id: b.id, r: b.r, fin: recu + b.dans, txt: String(b.txt || '').slice(0, 120) },
+          { contentType: 'json', delaySeconds: Math.max(0, Math.floor((b.dans - AVANCE) / 1000)) });
+        return json({ ok: true });
+      }
       if (req.method === 'POST' && url.pathname === '/test') {
         const b = await req.json();
         const u = okId(b.id) && (await env.KV.get('u:' + b.id, 'json'));
@@ -37,12 +49,30 @@ export default {
         const r = await push(env, u.sub, { title: pick(M.test.titres), body: fill(pick(M.test.textes), { prenom: u.prenom || '' }), page: 'profil', tag: 'test' });
         return json({ ok: r.ok, status: r.status });
       }
-      if (url.pathname === '/') return new Response('AUDAX rappels : en ligne.', { headers: CORS });
+      if (url.pathname === '/') return new Response(`BINÔME rappels : en ligne. Fin du repos : ${env.REPOS ? 'branchée' : 'pas encore branchée'}.`, { headers: CORS });
       return json({ error: 'introuvable' }, 404);
     } catch (e) { return json({ error: String(e?.message || e) }, 500); }
   },
   async scheduled(ev, env, ctx) { ctx.waitUntil(tour(env, new Date(ev.scheduledTime || Date.now()))); },
+  async queue(batch, env) { await Promise.all(batch.messages.map((m) => finRepos(env, m))); },
 };
+
+// ---------- Fin du chrono de repos ----------
+// La file réveille le Worker un peu en avance, il attend la seconde exacte, puis vérifie que le repos n'a pas été annulé.
+const AVANCE = 8000, REPOS_MAX = 20 * 60e3, PERIME = 60e3;
+async function finRepos(env, m) {
+  const { id, r, fin, txt } = m.body;
+  try {
+    const reste = fin - Date.now();
+    if (reste > 0) await new Promise((ok) => setTimeout(ok, reste));
+    if (Date.now() - fin > PERIME || (await env.KV.get(`stop:${id}:${r}`))) return m.ack();
+    const u = await env.KV.get('u:' + id, 'json');
+    if (!u?.sub) return m.ack();
+    const M = await phrases();
+    const res = await push(env, u.sub, { title: pick(M.repos.titres), body: txt || pick(M.repos.textes), page: 'seance', tag: 'repos' }, { TTL: '60', Urgency: 'high' });
+    if (res.status === 429 || res.status >= 500) m.retry(); else m.ack();
+  } catch { m.retry(); }
+}
 
 const okId = (id) => typeof id === 'string' && /^[a-z0-9]{8,40}$/.test(id);
 
@@ -141,6 +171,7 @@ async function phrases() {
   cache = { t: Date.now(), m }; return m;
 }
 const SECOURS = {
+  repos: { titres: ['Repos terminé'], textes: ['La barre t’attend.'] },
   test: { titres: ['Test réussi'], textes: ['Si tu lis ça, les rappels marchent. Va boire un verre d’eau pour fêter ça.'] },
   seance: { titres: ['Séance vers {h}'], textes: ['{t} prévue vers {h}. Mange un vrai repas maintenant.'] },
   eau: { titres: ['Ta gourde s’ennuie'], textes: ['{bu} bus depuis ce matin. On rattrape ça.'] },
@@ -193,11 +224,11 @@ export async function jeton(v, endpoint) {
   return `${h}.${p}.${b64u(sig)}`;
 }
 
-async function push(env, sub, msg) {
+async function push(env, sub, msg, entetes = {}) {
   const v = await vapid(env);
   return fetch(sub.endpoint, {
     method: 'POST',
-    headers: { Authorization: `vapid t=${await jeton(v, sub.endpoint)}, k=${v.pub}`, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '3600', Urgency: 'normal' },
+    headers: { Authorization: `vapid t=${await jeton(v, sub.endpoint)}, k=${v.pub}`, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '3600', Urgency: 'normal', ...entetes },
     body: await chiffrer(sub, JSON.stringify(msg)),
   });
 }

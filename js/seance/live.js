@@ -8,6 +8,8 @@ import { CARDIO, MOBILITE, ETIREMENTS, HAUT } from './programmes.js';
 import { react, suggest, lastOf, bestOf, e1rm, disques, approche, fmtKg, STEP, SAUT, REPOS_FIN } from './coach.js';
 import { body, light, zoom } from '../anatomy.js';
 import { demo, prise, ERREURS } from './demos.js';
+import { suivreRepos, presqueFini } from './repos.js';
+import { etat, activer, prefs } from '../push.js';
 
 const GN = Object.fromEntries(GROUPES);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -45,10 +47,10 @@ function open() {
   requestAnimationFrame(() => el.classList.add('open'));
   try { navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {}); } catch {}
   clearInterval(tick); tick = setInterval(onTick, 250);
-  draw();
+  draw(); suivreRepos(S.rest, suite());
 }
 function close() {
-  clearInterval(tick); S = null; store.set('live', null);
+  clearInterval(tick); suivreRepos(null); S = null; store.set('live', null);
   try { wake?.release(); } catch {} wake = null;
   el.classList.remove('open'); setTimeout(() => { el.remove(); el = null; }, 350);
 }
@@ -122,7 +124,8 @@ function drawRest() {
   return `<div class="lv-rest"><div class="lv-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" class="tr"/><circle cx="100" cy="100" r="88" class="ar" id="lvArc" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - left / tot)}"/></svg>
     <div><small>Repos</small><b id="lvRest">${mmss(left)}</b></div></div>
     ${S.msg && S.msg.fresh ? `<p class="lv-rmsg t-${S.msg.type}">${esc(S.msg.txt)}</p>` : '<p class="lv-rmsg">Respire. Bois une gorgée de Vanvan Water.</p>'}
-    <div class="lv-rb"><button class="chip" data-a="r30">+30 s</button><button class="chip on" data-a="rskip">Je suis prêt</button></div></div>`;
+    <div class="lv-rb"><button class="chip" data-a="r30">+30 s</button><button class="chip on" data-a="rskip">Je suis prêt</button></div>
+    ${etat() === 'off' && prefs().repos ? '<button class="lv-rn" data-a="rnotif">Me prévenir si je quitte l’app</button>' : ''}</div>`;
 }
 function drawCalme() {
   const g = groupsWorked().filter((x) => ETIREMENTS[x]);
@@ -170,6 +173,12 @@ function onClick(ev) {
   if (d.a === 'prev') { S.i--; S.rest = null; }
   if (d.a === 'next') { S.rest = null; if (S.i < S.exos.length - 1) S.i++; else S.phase = 'calme'; }
   if (d.a === 'r30') S.rest.end += 30e3, S.rest.tot += 30;
+  if (d.a === 'rnotif') {
+    b.disabled = true;
+    activer().then((ok) => { if (!S) return; draw(); if (ok) suivreRepos(S.rest, suite()); toast(ok ? 'C’est noté, je te préviens.' : 'Notifications refusées par le téléphone.'); },
+      () => { if (!S) return; draw(); toast('Le serveur ne répond pas. Réessaie plus tard.'); });
+    return;
+  }
   if (d.a === 'rskip') { S.rest = null; if (S.msg) S.msg.fresh = false; }
   if (d.str) { if (!S.calme.find((c) => c.g === d.str)) S.calme.push({ g: d.str, end: Date.now() + 30e3 }); }
   if (d.a === 'fin') { S.phase = 'fin'; }
@@ -177,7 +186,15 @@ function onClick(ev) {
   if (d.tag) { S.tags = S.tags || []; S.tags = S.tags.includes(d.tag) ? S.tags.filter((t) => t !== d.tag) : [...S.tags, d.tag]; }
   if (d.a === 'save') return finish();
   const com = el.querySelector('#lvCom'); if (com) S.com = com.value;
-  save(); draw(!!b.closest('.lv-sets,.lv-tools'));
+  save(); draw(!!b.closest('.lv-sets,.lv-tools')); suivreRepos(S.rest, suite());
+}
+// Ce qui t'attend après le repos, affiché dans la notif
+function suite() {
+  if (!S.rest) return '';
+  const x = S.exos[S.i], e = EXO[x.id], k = x.sets.findIndex((s) => !s.ok && !s.skip), s = x.sets[k];
+  if (!s) return e.n;
+  const n = s.wu ? 'série d’approche' : `série ${x.sets.slice(0, k + 1).filter((z) => !z.wu).length}`;
+  return `${e.n}, ${n} : ${s.kg ? `${fmtKg(s.kg)} kg × ${s.reps}` : `${s.reps} reps`}`;
 }
 function discHtml(x) {
   const kg = x.sets.find((s) => !s.ok)?.kg || 20, r = disques(kg);
@@ -242,7 +259,8 @@ function onTick() {
   const c = el.querySelector('#lvClock'); if (c) c.textContent = mmss((Date.now() - S.t0) / 1000);
   if (S.rest) {
     const left = (S.rest.end - Date.now()) / 1000;
-    if (left <= 0) { S.rest = null; buzz([200, 100, 200]); S.msg = S.msg ? { ...S.msg, fresh: false } : null; save(); draw(); toast(pick(REPOS_FIN)); return; }
+    presqueFini();
+    if (left <= 0) { S.rest = null; suivreRepos(null); buzz([200, 100, 200]); S.msg = S.msg ? { ...S.msg, fresh: false } : null; save(); draw(); toast(pick(REPOS_FIN)); return; }
     const r = el.querySelector('#lvRest'), a = el.querySelector('#lvArc');
     if (r) r.textContent = mmss(left); if (a) a.style.strokeDashoffset = 2 * Math.PI * 88 * (1 - left / S.rest.tot);
   }

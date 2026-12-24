@@ -2,6 +2,7 @@ import { AGENDA } from '../citations.js';
 import { icons } from '../icons.js';
 import { store } from '../store.js';
 import { msg, RECUP, BOIRE } from '../messages.js';
+import { carteBilan, ouvrirBilan } from '../bilan.js';
 import { check, wheel, initWheels, chips, initChips, coach, pt, box } from '../ui.js';
 import { key, parse, today, addDays, monday, isDone, toggle, setNote, level, day, weekOf, countWeek, GOAL, streak,
   countYear, firstDone, eventsOn, saveEvent, deleteEvent, setInfo, recupConflict, MOIS, JOURS, cap, esc } from '../days.js';
@@ -82,8 +83,10 @@ export default {
       $('agSum').textContent = `${n} séance${n > 1 ? 's' : ''}`;
       const h = new Date().getHours(), dw = t.getDay();
       const showBil = (dw === 0 && h >= 17) || dw === 1;
-      return `${showBil ? bilan(weekOf(dw === 1 ? addDays(t, -1) : t)) : ''}${weekCard()}<div class="ag-month">${J.map((j) => `<b>${j}</b>`).join('')}${c.map((d) => d
-        ? `<button type="button" class="md ${dayCls(d, t)}" data-day="${key(d)}">${d.getDate()}${dots(d)}</button>` : '<span></span>').join('')}</div>${legend}`;
+      // les trois premiers jours du mois, le bilan du mois qui vient de finir passe en haut
+      const nouveau = t.getDate() <= 3 && y === t.getFullYear() && m === t.getMonth(), mp = new Date(y, m - 1, 1);
+      return `${nouveau ? carteBilan(mp.getFullYear(), mp.getMonth()) : ''}${showBil ? bilan(weekOf(dw === 1 ? addDays(t, -1) : t)) : ''}${weekCard()}<div class="ag-month">${J.map((j) => `<b>${j}</b>`).join('')}${c.map((d) => d
+        ? `<button type="button" class="md ${dayCls(d, t)}" data-day="${key(d)}">${d.getDate()}${dots(d)}</button>` : '<span></span>').join('')}</div>${legend}${carteBilan(y, m)}`;
     }
     function vSemaine() {
       const w = weekOf(cur), hours = [...Array(H1 - H0)].map((_, i) => H0 + i);
@@ -285,6 +288,10 @@ export default {
       const b = ev.target.closest('button,[data-close],[data-add]'); if (!b || b.closest('form')) return;
       const ds = b.dataset;
       if (ds.close !== undefined) return close();
+      if (ds.bilan) {
+        const [by, bm] = ds.bilan.split('-').map(Number); ouvrirBilan($('agSheetCard'), by, bm);
+        $('agSheet').hidden = false; requestAnimationFrame(() => $('agSheet').classList.add('open')); return;
+      }
       if (ds.view) return zoom(ds.view);
       if (ds.step) return step(+ds.step);
       if (ds.today !== undefined) { cur = new Date(t); return draw('in-in'); }

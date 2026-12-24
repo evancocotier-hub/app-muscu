@@ -871,3 +871,19 @@ html[data-rot=r] body{transform:translate(-50%,-50%) rotate(90deg)}
 html[data-rot] .app{top:0;bottom:0;height:auto}
 html[data-rot=l]{--top:max(env(safe-area-inset-left,0px),12px);--bot:14px}
 html[data-rot=r]{--top:max(env(safe-area-inset-right,0px),12px);--bot:14px}
+
+/* Ambiance de Noël (js/noel.js) */
+.neige{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.neige-front{z-index:4}
+.neige-front.dessus{z-index:60}
+.app.noel .fx{display:none}
+.app.noel .inner{position:relative}
+.neige-lay{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.neige-nav{z-index:6}
+.neige-cap{position:absolute;left:0;top:0;pointer-events:none}
+.guirlande{position:absolute;left:0;right:0;top:calc(var(--top) + 2px);pointer-events:none}
+.guirlande svg{display:block;width:100%;overflow:visible}
+.gl-h{opacity:.25;animation:gl-h 3s ease-in-out var(--d) infinite alternate}
+@keyframes gl-h{to{opacity:.8}}
+.app.noel .page.home{position:relative;padding-top:calc(var(--top) + 54px)}
+@media(prefers-reduced-motion:reduce){.gl-h{animation:none;opacity:.3}}

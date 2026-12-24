@@ -10,6 +10,7 @@ import { soon, check, wheel, initWheels, chips, initChips, coach } from '../ui.j
 import { store } from '../store.js';
 import { onboarding } from '../onboarding.js';
 import { rappels } from '../rappels.js';
+import { saison, noelActif, reglagesNoel, salutNoel } from '../noel.js';
 import { eventsOn, addDays, JOURS, MOIS, esc, profil, pesees, addPesee, delPesee, poidsActuel, progression, kg, parse, streak, plan, planPoints, setPlan, setProfil } from '../days.js';
 import { msg, AVANT, PENDANT, APRES } from '../messages.js';
 import { eauObj, eauDu, L, nuit, hmin, SOBJ } from '../sante-data.js';
@@ -83,7 +84,7 @@ export default {
     function head() {
       const p = profil(), pct = progression(), cur = poidsActuel();
       const lvl = pct >= 1 ? 10 : 1 + Math.floor(pct * 9);
-      $('pHi').textContent = `${salut()}${p.prenom ? ' ' + p.prenom : ''}`;
+      $('pHi').textContent = `${salutNoel() || salut()}${p.prenom ? ' ' + p.prenom : ''}`;
       $('pTitle').textContent = !p.objectif ? 'Ton objectif t’attend' : pct >= 1 ? 'Objectif atteint. Respect.' : `Niveau ${lvl} · En route vers ${kg(p.objectif).replace(',0', '')} kg`;
       const ps = pesees(), wk = ps.filter((x) => parse(x.d) >= addDays(today(), -7));
       const trend = wk.length > 1 ? wk[wk.length - 1].kg - wk[0].kg : null;
@@ -244,6 +245,7 @@ export default {
       const m = document.createElement('div'); m.className = 'pmenu';
       const items = [['profil', 'Mon profil', 'Prénom, taille, objectif, rythme'], ['plan', 'Mon plan de poids', 'Ton gain mois par mois'],
         ['rappels', 'Mes rappels', 'Séance, eau, créatine'],
+        ...(saison() ? [['noel', 'Ambiance de Noël', noelActif() ? 'Activée : neige, guirlande, secousse' : 'Coupée']] : []),
         ['save', 'Sauvegarder mes données', 'Une copie à garder en lieu sûr'], ['restore', 'Restaurer une sauvegarde', 'Récupérer tes données'],
         ['reset', 'Tout effacer', 'Repartir de zéro']];
       m.innerHTML = `<div class="pmenu-bg"></div><div class="pmenu-card" role="menu">${items.map(([k, l, d]) => `<button type="button" role="menuitem" data-m="${k}" class="${k === 'reset' ? 'danger' : ''}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
@@ -255,6 +257,7 @@ export default {
         if (k === 'profil') onboarding({ edit: true });
         if (k === 'plan') { sheet(); draft = null; planEditor(); }
         if (k === 'rappels') rappels();
+        if (k === 'noel') reglagesNoel();
         if (k === 'save') exporter();
         if (k === 'restore') restaurer();
         if (k === 'reset') resetAsk();
